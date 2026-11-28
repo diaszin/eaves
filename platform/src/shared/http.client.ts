@@ -12,7 +12,7 @@ export function setUnauthorizedHandler(fn: (() => void) | null) {
 }
 
 export const http = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3000',
+  baseURL: `${(import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '')}/api`,
   timeout: 10_000,
 })
 
