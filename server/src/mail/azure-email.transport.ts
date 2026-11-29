@@ -26,6 +26,13 @@ export class AzureEmailTransport extends MailTransport {
       subject: message.subject,
       text: message.text,
       html: message.html,
+      attachments: message.attachments
+        .filter((a) => a.disposition === 'attachment' && a.filename)
+        .map((a) => ({
+          name: a.filename!,
+          contentType: a.contentType,
+          content: a.content,
+        })),
     });
 
     return {

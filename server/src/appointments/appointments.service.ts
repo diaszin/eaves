@@ -2,15 +2,20 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { UpdateAppointmentDto } from './dto/update-appointment.dto.js';
 import { FindOptionsSelect, LessThan, MoreThan, Repository } from 'typeorm';
 import { Role, User } from '../auth/entities/user.entity.js';
-import { Appointment, AppointmentStatus } from './entities/appointment.entity.js';
+import {
+  Appointment,
+  AppointmentStatus,
+} from './entities/appointment.entity.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { AuthService } from '../auth/auth.service.js';
 import { GeneralSettingsService } from '../settings/general-settings.service.js';
+import { MailService } from '../mail/mail.service.js';
 import { MonthlyCountDto } from './dto/monthly-count.dto.js';
 
 const APPOINTMENTS_TIME_ZONE = 'America/Bahia';
@@ -20,11 +25,14 @@ const MONTHLY_COUNT_WINDOW = 6;
 
 @Injectable()
 export class AppointmentsService {
+  private readonly logger = new Logger(AppointmentsService.name);
+
   constructor(
     @InjectRepository(Appointment)
     private readonly appointmentRepository: Repository<Appointment>,
     private readonly userService: AuthService,
     private readonly settingsService: GeneralSettingsService,
+    private readonly mailService: MailService,
   ) {}
 
   async create(dto: {
@@ -85,7 +93,66 @@ export class AppointmentsService {
       professional: professional,
     });
 
-    return this.appointmentRepository.save(appointment);
+    const saved = await this.appointmentRepository.save(appointment);
+
+    await this.notifyParticipants(saved.id);
+
+    return saved;
+  }
+
+  /**
+   * Envia o convite (.ics) ao paciente e ao profissional. Falha de e-mail não
+   * desfaz o agendamento: apenas é registrada em log.
+   */
+  private async notifyParticipants(appointmentId: number) {
+    try {
+      const appointment = await this.appointmentRepository.findOne({
+        where: { id: appointmentId },
+        relations: {
+          patient: { profile: true },
+          professional: { profile: true },
+        },
+      });
+
+      if (!appointment) return;
+
+      const { patient, professional } = appointment;
+      const base = {
+        appointmentId: appointment.id,
+        initialDate: appointment.initialDate,
+        endDate: appointment.endDate,
+        notes: appointment.notes,
+      };
+
+      const results = await Promise.allSettled([
+        this.mailService.sendAppointmentEmail(patient.email, {
+          ...base,
+          role: 'patient',
+          recipientName: patient.profile.fullname,
+          counterpartName: professional.profile.fullname,
+        }),
+        this.mailService.sendAppointmentEmail(professional.email, {
+          ...base,
+          role: 'professional',
+          recipientName: professional.profile.fullname,
+          counterpartName: patient.profile.fullname,
+        }),
+      ]);
+
+      for (const result of results) {
+        if (result.status === 'rejected') {
+          this.logger.error(
+            `Falha ao enviar e-mail do agendamento #${appointmentId}`,
+            result.reason,
+          );
+        }
+      }
+    } catch (error) {
+      this.logger.error(
+        `Falha ao notificar participantes do agendamento #${appointmentId}`,
+        error,
+      );
+    }
   }
 
   findAll(user: User) {

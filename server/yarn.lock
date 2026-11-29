@@ -2426,6 +2426,11 @@ https-proxy-agent@^7.0.0:
     agent-base "^7.1.2"
     debug "4"
 
+ical-generator@^11.1.4:
+  version "11.1.4"
+  resolved "https://registry.yarnpkg.com/ical-generator/-/ical-generator-11.1.4.tgz#fa572f0fd3607cfa038c9464150512fb1736f803"
+  integrity sha512-mQRAdCWEroPJOG3j/xDom+AzG31bgplmGLIoGXG+mko26LB+80iexHsCnfoycvMldkaHMjW76E6aTFuGRG6JWQ==
+
 iconv-lite@0.6.3, iconv-lite@^0.6.3:
   version "0.6.3"
   resolved "https://registry.yarnpkg.com/iconv-lite/-/iconv-lite-0.6.3.tgz#a52f80bf38da1952eb5c681790719871a1a72501"

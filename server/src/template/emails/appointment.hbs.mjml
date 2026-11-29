@@ -1,0 +1,66 @@
+<mjml>
+  <mj-head>
+    <mj-font
+      name="Manrope"
+      href="https://fonts.googleapis.com/css2?family=Manrope"
+    />
+  </mj-head>
+  <mj-body>
+    <mj-section>
+      <mj-column>
+        <mj-text
+          font-family="Manrope, Arial"
+          font-size="24px"
+          font-weight="bold"
+          align="center"
+          color="#19648C"
+        >
+          {{title}}
+        </mj-text>
+        <mj-text
+          font-family="Manrope, Arial"
+          font-size="16px"
+          line-height="24px"
+          color="#333333"
+        >
+          Olá, {{recipientName}}!
+          <br />
+          {{intro}}
+        </mj-text>
+        <mj-text
+          font-family="Manrope, Arial"
+          font-size="16px"
+          line-height="24px"
+          color="#333333"
+        >
+          <b>Data:</b> {{date}}
+          <br />
+          <b>Horário:</b> {{startTime}} às {{endTime}} (horário de Brasília)
+          <br />
+          <b>{{counterpartLabel}}:</b> {{counterpartName}}
+          {{#if notes}}
+            <br />
+            <b>Observações:</b> {{notes}}
+          {{/if}}
+        </mj-text>
+        <mj-text
+          font-family="Manrope, Arial"
+          font-size="16px"
+          line-height="24px"
+          color="#333333"
+        >
+          {{closing}}
+        </mj-text>
+        <mj-text
+          font-family="Manrope, Arial"
+          font-size="14px"
+          line-height="20px"
+          color="#666666"
+        >
+          O arquivo em anexo (.ics) pode ser aberto para adicionar o
+          agendamento ao seu calendário.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

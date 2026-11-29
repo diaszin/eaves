@@ -39,6 +39,7 @@ export class EmailService {
     subject: string;
     text?: string;
     html?: string;
+    attachments?: { name: string; contentType: string; content: Buffer }[];
   }): Promise<{ messageId?: string }> {
     if (!params.text && !params.html) {
       throw new Error('Informe o conteúdo em texto ou HTML.');
@@ -69,6 +70,15 @@ export class EmailService {
         senderAddress: this.sender,
         content: content,
         recipients,
+        ...(params.attachments?.length
+          ? {
+              attachments: params.attachments.map((a) => ({
+                name: a.name,
+                contentType: a.contentType,
+                contentInBase64: a.content.toString('base64'),
+              })),
+            }
+          : {}),
       });
 
       const result = await poller.pollUntilDone();

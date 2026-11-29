@@ -7,12 +7,14 @@ import { AppointmentsPolicy } from './appointments.policy.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import { GeneralSettingsModule } from '../settings/general-settings.module.js';
+import { MailModule } from '../mail/mail.module.js';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Appointment]),
     AuthModule,
     GeneralSettingsModule,
+    MailModule,
   ],
   controllers: [AppointmentsController],
   providers: [AppointmentsService, AppointmentsPolicy],

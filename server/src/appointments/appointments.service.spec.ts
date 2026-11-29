@@ -23,6 +23,7 @@ function setup(rawRows: { month: string; count: string }[] = []) {
     repository as never,
     authService as never,
     {} as never,
+    {} as never,
   );
   return { service, qb, repository, authService };
 }
@@ -125,6 +126,7 @@ describe('AppointmentsService.findAll / findAllUnlimited', () => {
       repository as never,
       {} as never,
       {} as never,
+      {} as never,
     );
     return { service, repository };
   }
@@ -184,6 +186,7 @@ describe('AppointmentsService.cancel', () => {
     };
     const service = new AppointmentsService(
       repository as never,
+      {} as never,
       {} as never,
       {} as never,
     );
@@ -288,12 +291,16 @@ describe('AppointmentsService.create (conflito de horário)', () => {
     const settings = {
       getSessionDurationInMinutes: vi.fn().mockResolvedValue(50),
     };
+    const mailService = {
+      sendAppointmentEmail: vi.fn().mockResolvedValue({}),
+    };
     const service = new AppointmentsService(
       repository as never,
       authService as never,
       settings as never,
+      mailService as never,
     );
-    return { service, repository };
+    return { service, repository, mailService };
   }
 
   const dto = {
@@ -329,5 +336,55 @@ describe('AppointmentsService.create (conflito de horário)', () => {
       'O profissional já possui um agendamento nesse horário',
     );
     expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('envia e-mail com .ics ao paciente e ao profissional, cada um com seu papel', async () => {
+    const { service, repository, mailService } = setupCreate(null);
+    const stored = {
+      id: 9,
+      initialDate: new Date('2030-01-10T14:00:00Z'),
+      endDate: new Date('2030-01-10T14:50:00Z'),
+      notes: 'obs',
+      patient: { email: 'p@example.com', profile: { fullname: 'Paula' } },
+      professional: { email: 'pro@example.com', profile: { fullname: 'Caio' } },
+    };
+    repository.findOne
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(stored);
+
+    await service.create(dto);
+
+    expect(mailService.sendAppointmentEmail).toHaveBeenCalledTimes(2);
+    expect(mailService.sendAppointmentEmail).toHaveBeenCalledWith(
+      'p@example.com',
+      expect.objectContaining({
+        role: 'patient',
+        recipientName: 'Paula',
+        counterpartName: 'Caio',
+      }),
+    );
+    expect(mailService.sendAppointmentEmail).toHaveBeenCalledWith(
+      'pro@example.com',
+      expect.objectContaining({
+        role: 'professional',
+        recipientName: 'Caio',
+        counterpartName: 'Paula',
+      }),
+    );
+  });
+
+  it('não falha o agendamento quando o envio de e-mail falha', async () => {
+    const { service, repository, mailService } = setupCreate(null);
+    repository.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      id: 9,
+      initialDate: new Date(),
+      endDate: new Date(),
+      notes: null,
+      patient: { email: 'a@a.com', profile: { fullname: 'A' } },
+      professional: { email: 'b@b.com', profile: { fullname: 'B' } },
+    });
+    mailService.sendAppointmentEmail.mockRejectedValue(new Error('smtp'));
+
+    await expect(service.create(dto)).resolves.toBeDefined();
   });
 });

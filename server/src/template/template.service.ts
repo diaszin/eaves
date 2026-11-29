@@ -62,4 +62,38 @@ export class TemplateService {
       );
     }
   }
+
+  async renderAppointmentEmail(data: {
+    title: string;
+    recipientName: string;
+    intro: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    counterpartLabel: string;
+    counterpartName: string;
+    notes?: string | null;
+    closing: string;
+  }) {
+    try {
+      const source = await readFile(
+        this.templatePath + 'appointment.hbs.mjml',
+        'utf-8',
+      );
+
+      const template = Handlebars.compile(source)(data);
+
+      const result = await mjml2html(template, {
+        validationLevel: 'strict',
+        ignoreIncludes: false,
+        minify: true,
+      });
+
+      return result.html;
+    } catch (error) {
+      throw new MailTemplateError(
+        `Failed to render appointment email template`,
+      );
+    }
+  }
 }
