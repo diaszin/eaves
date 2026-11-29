@@ -89,6 +89,7 @@ export class AuthService {
       select: {
         id: true,
         password: true,
+        role: true,
         profile: {
           fullname: true,
         },
@@ -119,7 +120,7 @@ export class AuthService {
 
     const token = await this.tokenService.issue(user.id.toString(), {
       method: 'password',
-      claims: { amr: ['pwd'], profile: user.profile },
+      claims: { amr: ['pwd'], profile: { ...user.profile, role: user.role } },
     });
 
     return { access_token: token.accessToken, expires: token.expiresIn };
