@@ -38,7 +38,6 @@ export class MicrosoftService {
           code: dto.code,
           redirect_uri: dto.redirectUri,
           code_verifier: dto.codeVerifier,
-          client_secret: clientSecret,
         }),
         signal: AbortSignal.timeout(10_000),
       },
