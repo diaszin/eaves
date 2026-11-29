@@ -13,7 +13,7 @@ interface EmployeesCardProps {
 }
 
 export default function EmployeesCard(props: EmployeesCardProps) {
-  const reachedFullname = props.fullname.split(" ");
+  const reachedFullname = props.fullname.trim().split(" ");
   const initials =
     reachedFullname[0][0].toUpperCase() +
     (reachedFullname[1]?.[0] ?? "").toUpperCase();
