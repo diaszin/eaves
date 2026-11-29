@@ -4,6 +4,7 @@ interface AuthProfile {
   sub: number;
   profile: {
     name: string;
+    role: string;
   };
 }
 
@@ -15,11 +16,13 @@ export function useAuth(): AuthProfile | null {
   }
 
   const payload = session.session as any;
+  console.log(payload);
 
   return {
     sub: payload["sub"],
     profile: {
-      name: payload["profile"]["fullname"]
-    }
+      name: payload["profile"]["fullname"],
+      role: payload["profile"]["role"],
+    },
   };
 }

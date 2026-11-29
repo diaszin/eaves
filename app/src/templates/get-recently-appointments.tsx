@@ -2,30 +2,21 @@ import PressableScale from "@/shared/components/pressable-scale";
 import appointmentService from "@/features/appointments/services/appointment.service";
 import type { Appointment } from "@/features/appointments/services/appointment.type";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  useCallback,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import { MdNaturePeople } from "react-icons/md";
-import {
-  FlatList,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { FlatList, Text, View } from "react-native";
 import Animated, {
-  FadeInDown,
+  useAnimatedStyle,
   useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
 } from "react-native-reanimated";
 
 const ENTRANCE_DURATION_MS = 250;
 const ENTRANCE_STAGGER_MS = 70;
 const ENTRANCE_OFFSET = 10;
-
-type EntranceState = "pending" | "animate" | "static";
+const ENTRANCE_MAX_ITEMS = 6;
 
 const STATUS_LABELS: Record<string, string> = {
   scheduled: "Agendado",
@@ -47,38 +38,33 @@ function getErrorMessage(error: unknown): string {
 function AppointmentItem({
   item,
   index,
-  entranceState,
-  onMeasureRef,
-  onLayout,
-  onEntranceStart,
+  animateEntrance,
 }: {
   item: Appointment;
   index: number;
-  entranceState: EntranceState;
-  onMeasureRef: (id: number, view: View | null) => void;
-  onLayout: () => void;
-  onEntranceStart: (id: number) => void;
+  animateEntrance: boolean;
 }) {
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const reduceMotion = useReducedMotion();
-  const entering = useMemo(
-    () =>
-      FadeInDown.duration(ENTRANCE_DURATION_MS)
-        .delay(index * ENTRANCE_STAGGER_MS)
-        .withInitialValues({ translateY: ENTRANCE_OFFSET }),
-    [index],
-  );
-  const measureRef = useCallback(
-    (view: View | null) => onMeasureRef(item.id, view),
-    [item.id, onMeasureRef],
-  );
+  const shouldAnimate = animateEntrance && !reduceMotion;
+  const progress = useSharedValue(shouldAnimate ? 0 : 1);
 
-  useLayoutEffect(() => {
-    if (entranceState === "animate" && !reduceMotion) {
-      onEntranceStart(item.id);
+  useEffect(() => {
+    if (!shouldAnimate) {
+      progress.value = 1;
+      return;
     }
-  }, [entranceState, item.id, onEntranceStart, reduceMotion]);
+    progress.value = withDelay(
+      index * ENTRANCE_STAGGER_MS,
+      withTiming(1, { duration: ENTRANCE_DURATION_MS }),
+    );
+  }, [shouldAnimate, index, progress]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateY: (1 - progress.value) * ENTRANCE_OFFSET }],
+  }));
 
   const cancelMutation = useMutation({
     mutationKey: ["appointments", "cancel", item.id],
@@ -113,8 +99,6 @@ function AppointmentItem({
 
   const card = (
     <View
-      ref={measureRef}
-      onLayout={onLayout}
       className="bg-white flex flex-col gap-2 p-2"
     >
         <View className="flex flex-row items-center gap-2">
@@ -201,89 +185,26 @@ function AppointmentItem({
     </View>
   );
 
-  if (entranceState === "animate" && !reduceMotion) {
-    return (
-      <Animated.View
-        entering={entering}
-        style={{ width: "100%", alignSelf: "stretch", flexShrink: 0 }}
-      >
-        {card}
-      </Animated.View>
-    );
-  }
-
-  const pendingStyle = {
-    width: "100%" as const,
-    alignSelf: "stretch" as const,
-    flexShrink: 0,
-    ...(entranceState === "pending" && !reduceMotion ? { opacity: 0 } : {}),
-  };
-
-  return <View style={pendingStyle}>{card}</View>;
+  return (
+    <Animated.View
+      style={[
+        { width: "100%", alignSelf: "stretch", flexShrink: 0 },
+        animatedStyle,
+      ]}
+    >
+      {card}
+    </Animated.View>
+  );
 }
 
 export default function GetRecentlyAppointments() {
-  const { height: windowHeight } = useWindowDimensions();
   const appointmentsQuery = useQuery({
     queryKey: ["appointments", "view"],
     queryFn: () => appointmentService.get(),
   });
-  const appointmentViews = useRef(new Map<number, View>());
-  const startedEntranceIds = useRef(new Set<number>());
-  const captureScheduled = useRef(false);
-  const hasCapturedInitialViewport = useRef(false);
-  const [initialViewportIds, setInitialViewportIds] =
-    useState<Set<number> | null>(null);
-
-  const registerAppointmentView = useCallback(
-    (id: number, view: View | null) => {
-      if (view) {
-        appointmentViews.current.set(id, view);
-      } else {
-        appointmentViews.current.delete(id);
-      }
-    },
-    [],
-  );
-
-  const markEntranceStarted = useCallback((id: number) => {
-    startedEntranceIds.current.add(id);
-  }, []);
-
-  const captureInitialViewport = useCallback(() => {
-    if (
-      hasCapturedInitialViewport.current ||
-      captureScheduled.current
-    ) {
-      return;
-    }
-
-    captureScheduled.current = true;
-    requestAnimationFrame(() => {
-      const rows = Array.from(appointmentViews.current.entries());
-      if (rows.length === 0) {
-        captureScheduled.current = false;
-        return;
-      }
-
-      const visibleIds = new Set<number>();
-      let remaining = rows.length;
-
-      rows.forEach(([id, view]) => {
-        view.measureInWindow((_x, y, _width, height) => {
-          if (y < windowHeight && y + height > 0) {
-            visibleIds.add(id);
-          }
-
-          remaining -= 1;
-          if (remaining === 0) {
-            hasCapturedInitialViewport.current = true;
-            setInitialViewportIds(visibleIds);
-          }
-        });
-      });
-    });
-  }, [windowHeight]);
+  // Só anima os itens presentes na primeira renderização com dados;
+  // itens que chegam depois (refetch, scroll) aparecem sem animação.
+  const entranceIds = useRef<Set<number> | null>(null);
 
   if (appointmentsQuery.isLoading) {
     return null;
@@ -297,6 +218,12 @@ export default function GetRecentlyAppointments() {
     );
   }
 
+  if (entranceIds.current === null) {
+    entranceIds.current = new Set(
+      appointmentsQuery.data.slice(0, ENTRANCE_MAX_ITEMS).map((a) => a.id),
+    );
+  }
+
   return (
     <View className="flex flex-col gap-2">
       <Text className="font-primary-bold text-[1.2rem]">Seus agendamentos</Text>
@@ -304,22 +231,12 @@ export default function GetRecentlyAppointments() {
         data={appointmentsQuery.data}
         keyExtractor={(item) => String(item.id)}
         contentContainerClassName="flex flex-col gap-2"
-        onContentSizeChange={captureInitialViewport}
+        scrollEnabled={false}
         renderItem={({ item, index }) => (
           <AppointmentItem
             item={item}
             index={index}
-            entranceState={
-              initialViewportIds === null
-                ? "pending"
-                : initialViewportIds.has(item.id) &&
-                    !startedEntranceIds.current.has(item.id)
-                  ? "animate"
-                  : "static"
-            }
-            onMeasureRef={registerAppointmentView}
-            onLayout={captureInitialViewport}
-            onEntranceStart={markEntranceStarted}
+            animateEntrance={entranceIds.current?.has(item.id) ?? false}
           />
         )}
       />

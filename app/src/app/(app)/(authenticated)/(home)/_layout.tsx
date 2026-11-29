@@ -9,9 +9,12 @@ import {
 } from "react-icons/md";
 import { View } from "react-native";
 import { useTabTransition } from "@/shared/navigation/transitions";
+import { useAuth } from "@/hooks/useAuth";
 export default function TabLyout() {
   const router = useRouter();
   const transition = useTabTransition();
+  const user = useAuth();
+  const isTrainee = !user || user.profile.role === "trainee";
 
   return (
     <Tabs screenOptions={transition}>
@@ -26,7 +29,8 @@ export default function TabLyout() {
           headerRight: () => {
             return (
               <View className="flex flex-row m-2 px-5 bg-transparent ">
-                <PressableScale size="icon"
+                <PressableScale
+                  size="icon"
                   onPress={() => {
                     router.push("/(app)/(authenticated)/profile/menu");
                   }}
@@ -54,6 +58,7 @@ export default function TabLyout() {
         options={{
           title: "Procurar consultas",
           headerShown: true,
+          href: isTrainee ? null : undefined,
           tabBarIcon({ size, color }) {
             return <MdHealing color={color.toString()} size={size} />;
           },
