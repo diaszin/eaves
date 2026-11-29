@@ -116,7 +116,7 @@ export class MailService {
         {
           filename: 'agendamento.ics',
           content: calendar.toString(),
-          contentType: 'text/calendar; charset=utf-8; method=PUBLISH',
+          contentType: 'text/calendar',
         },
       ],
     });

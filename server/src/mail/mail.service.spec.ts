@@ -33,6 +33,7 @@ describe('MailService.sendAppointmentEmail', () => {
     expect(mail.subject).toBe('Consulta agendada');
     const ics = mail.attachments[0];
     expect(ics.filename).toBe('agendamento.ics');
+    expect(ics.contentType).toBe('text/calendar');
     expect(ics.content).toContain('BEGIN:VEVENT');
     expect(ics.content).toContain('SUMMARY:Consulta com Ciclano');
   });
