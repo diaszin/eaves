@@ -48,9 +48,12 @@ async function bootstrap() {
 
     const documentFactory = () => SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('api', app, documentFactory);
-    Logger.log(`Swagger disponível em: ${await app.getUrl()}/api`, 'Bootstrap');
   }
 
   await app.listen(process.env.PORT ?? 3000);
+
+  if (process.env.NODE_ENV !== 'production') {
+    Logger.log(`Swagger disponível em: ${await app.getUrl()}/api`, 'Bootstrap');
+  }
 }
 await bootstrap();
