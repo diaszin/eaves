@@ -5,6 +5,7 @@ on:
     paths:
       - "server/**"
       - ".github/workflows/server-deploy.yml"
+      - "platform/**"
     branches:
       - main
   pull_request:
@@ -19,6 +20,7 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-26.04
+    timeout-minutes: 60
 
     steps:
       - name: Deploy via SSH
@@ -28,11 +30,17 @@ jobs:
           username: ${{ secrets.VM_USERNAME }}
           key: ${{ secrets.VM_SSH_KEY }}
           passphrase: ${{ secrets.VM_SSH_PASSPHRASE }}
+          timeout: 20m
+          command_timeout: 50m
           script: |
             cd ~/eaves
 
             git pull origin main
 
-            docker compose -f docker-compose.prod.yml up -d --build
+            docker compose -f docker-compose.prod.yml build --no-cache --parallel api platform
+
+            docker compose -f docker-compose.prod.yml up -d api
+            docker compose -f docker-compose.prod.yml up -d platform
+
 
             docker image prune -f
