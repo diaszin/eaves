@@ -3,7 +3,15 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AuthorizationModule } from '@nestjs/authorization';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { AppointmentsController } from './appointments.controller.js';
 import { AppointmentsPolicy } from './appointments.policy.js';
 import { AppointmentsService } from './appointments.service.js';
@@ -26,7 +34,11 @@ describe('AppointmentsController GET professionals/:professionalId/monthly-count
   beforeAll(async () => {
     // O Vitest (esbuild) não emite `design:paramtypes`, que o Nest usa para
     // injetar o serviço no controller; declaramos o metadado manualmente.
-    Reflect.defineMetadata('design:paramtypes', [AppointmentsService], AppointmentsController);
+    Reflect.defineMetadata(
+      'design:paramtypes',
+      [AppointmentsService],
+      AppointmentsController,
+    );
 
     const moduleRef = await Test.createTestingModule({
       imports: [AuthorizationModule.forRoot()],
@@ -112,7 +124,11 @@ describe('AppointmentsController GET all', () => {
   };
 
   beforeAll(async () => {
-    Reflect.defineMetadata('design:paramtypes', [AppointmentsService], AppointmentsController);
+    Reflect.defineMetadata(
+      'design:paramtypes',
+      [AppointmentsService],
+      AppointmentsController,
+    );
 
     const moduleRef = await Test.createTestingModule({
       imports: [AuthorizationModule.forRoot()],
@@ -137,24 +153,29 @@ describe('AppointmentsController GET all', () => {
   });
 
   beforeEach(() => {
-    service.findAllUnlimited.mockReset().mockResolvedValue([{ id: 1 }, { id: 2 }]);
+    service.findAllUnlimited
+      .mockReset()
+      .mockResolvedValue([{ id: 1 }, { id: 2 }]);
     service.findOneByUser.mockReset();
   });
 
-  it.each([Role.COORDINATOR, Role.PROFESSOR, Role.LOBBY, Role.TRAINEE, Role.PATIENT])(
-    '200 para o perfil %s, delegando a findAllUnlimited',
-    async (role) => {
-      const res = await request(app.getHttpServer())
-        .get('/appointments/all')
-        .set('x-test-role', role)
-        .expect(200);
+  it.each([
+    Role.COORDINATOR,
+    Role.PROFESSOR,
+    Role.LOBBY,
+    Role.TRAINEE,
+    Role.PATIENT,
+  ])('200 para o perfil %s, delegando a findAllUnlimited', async (role) => {
+    const res = await request(app.getHttpServer())
+      .get('/appointments/all')
+      .set('x-test-role', role)
+      .expect(200);
 
-      expect(res.body).toHaveLength(2);
-      // O usuário vem de @CurrentUser (não resolvido neste módulo de teste);
-      // o escopo por papel é coberto em appointments.service.spec.ts.
-      expect(service.findAllUnlimited).toHaveBeenCalledTimes(1);
-    },
-  );
+    expect(res.body).toHaveLength(2);
+    // O usuário vem de @CurrentUser (não resolvido neste módulo de teste);
+    // o escopo por papel é coberto em appointments.service.spec.ts.
+    expect(service.findAllUnlimited).toHaveBeenCalledTimes(1);
+  });
 
   it('401 sem usuário autenticado', async () => {
     await request(app.getHttpServer()).get('/appointments/all').expect(401);
@@ -181,7 +202,11 @@ describe('AppointmentsController PATCH :id/cancel', () => {
   };
 
   beforeAll(async () => {
-    Reflect.defineMetadata('design:paramtypes', [AppointmentsService], AppointmentsController);
+    Reflect.defineMetadata(
+      'design:paramtypes',
+      [AppointmentsService],
+      AppointmentsController,
+    );
 
     const moduleRef = await Test.createTestingModule({
       imports: [AuthorizationModule.forRoot()],
@@ -206,7 +231,9 @@ describe('AppointmentsController PATCH :id/cancel', () => {
   });
 
   beforeEach(() => {
-    service.cancel.mockReset().mockResolvedValue({ id: 3, status: 'cancelled' });
+    service.cancel
+      .mockReset()
+      .mockResolvedValue({ id: 3, status: 'cancelled' });
     service.update.mockReset();
   });
 
@@ -237,7 +264,9 @@ describe('AppointmentsController PATCH :id/cancel', () => {
   );
 
   it('401 sem usuário autenticado', async () => {
-    await request(app.getHttpServer()).patch('/appointments/3/cancel').expect(401);
+    await request(app.getHttpServer())
+      .patch('/appointments/3/cancel')
+      .expect(401);
 
     expect(service.cancel).not.toHaveBeenCalled();
   });

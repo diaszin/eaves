@@ -30,7 +30,6 @@ export class AppointmentsController {
     @CurrentUser() user: User,
     @Body() createAppointmentDto: CreateAppointmentDto,
   ) {
-
     if (user.role !== Role.PATIENT && !createAppointmentDto.patientEmail) {
       throw new BadRequestException(
         'O e-mail do paciente é obrigatório para criar um agendamento.',
@@ -40,7 +39,9 @@ export class AppointmentsController {
     const data = {
       ...createAppointmentDto,
       patientEmail:
-        user.role === Role.PATIENT ? user.email : createAppointmentDto.patientEmail,
+        user.role === Role.PATIENT
+          ? user.email
+          : createAppointmentDto.patientEmail,
       createdBy: user,
       professionalId: createAppointmentDto.professionalId,
     };
@@ -56,7 +57,9 @@ export class AppointmentsController {
 
   @Get('all')
   @Can(AppointmentsPolicy, 'view')
-  @ApiOkResponse({ description: 'Todos os agendamentos, sem limite de quantidade' })
+  @ApiOkResponse({
+    description: 'Todos os agendamentos, sem limite de quantidade',
+  })
   findAllUnlimited(@CurrentUser() user: User) {
     return this.appointmentsService.findAllUnlimited(user);
   }
