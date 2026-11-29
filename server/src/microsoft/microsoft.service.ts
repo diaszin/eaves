@@ -42,7 +42,13 @@ export class MicrosoftService {
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams(loginMicrosoftRequestBody),
+        body: new URLSearchParams({
+          client_id: clientId,
+          grant_type: 'authorization_code',
+          code: dto.code,
+          redirect_uri: dto.redirectUri,
+          code_verifier: dto.codeVerifier,
+        }),
         signal: AbortSignal.timeout(10_000),
       },
     ).catch((e) => {
