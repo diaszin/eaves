@@ -46,7 +46,7 @@ export default function AuthStepScreen({
                 {(field) => (
                   <View className="flex flex-col gap-2">
                     <InputWithLabel
-                      value={field.state.value}
+                      defaultValue={field.state.value}
                       disabled={lockedEmail}
                       onChangeText={(value) => field.handleChange(value)}
                       onBlur={field.handleBlur}
