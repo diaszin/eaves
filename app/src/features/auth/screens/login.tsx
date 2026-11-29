@@ -67,17 +67,22 @@ export default function LoginScreen() {
         try {
           return await authService.loginWithMicrosoft(signInData);
         } catch (e) {
-          if (isAxiosError(e)) {
-            const microsftIncompletedData = e.response?.data;
+          if (isAxiosError(e) && e.response?.status === 404) {
+            const microsoftEmail = e.response.data?.email as string | undefined;
 
-            router.push({
-              pathname: "/sign-up",
-              params: {
-                email: microsftIncompletedData.email as string,
-                redirectByMicrosoftLogin: 1,
-              },
-            });
+            if (microsoftEmail) {
+              router.push({
+                pathname: "/sign-up",
+                params: {
+                  email: microsoftEmail,
+                  redirectByMicrosoftLogin: 1,
+                },
+              });
+              return;
+            }
           }
+
+          throw e;
         }
       }
     },

@@ -9,7 +9,11 @@ import MaskInputWithLabel from "../../components/masked_input_with_label";
 import { MultiStepContext } from "../../contexts/multiStepContext";
 import InputWithLabel from "../../components/input_with_label";
 
-export default function AuthStepScreen() {
+export default function AuthStepScreen({
+  lockedEmail = false,
+}: {
+  lockedEmail?: boolean;
+}) {
   const multiStepContext = useContext(MultiStepContext);
 
   if (!multiStepContext) {
@@ -42,7 +46,9 @@ export default function AuthStepScreen() {
                 {(field) => (
                   <View className="flex flex-col gap-2">
                     <InputWithLabel
-                      onChangeText={(value) => field.handleChange(value)} 
+                      value={field.state.value}
+                      disabled={lockedEmail}
+                      onChangeText={(value) => field.handleChange(value)}
                       onBlur={field.handleBlur}
                       label="E-mail"
                       placeholder="seuemail@exemplo.com"

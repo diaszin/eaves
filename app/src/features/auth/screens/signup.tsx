@@ -48,6 +48,8 @@ export default function SignUpScreen() {
     ? Number.parseInt(redirectByMicrosoftLogin) > 0
     : false;
 
+  const lockedEmail = signedByMicrosoft && !!email;
+
   const [step, setStep] = useState<number>(1);
   const [accountCreated, setAccountCreated] = useState(false);
   const router = useRouter();
@@ -131,7 +133,7 @@ export default function SignUpScreen() {
           )}
           {step == 1 && <PersonalStep />}
           {step == 2 && <CommunicationStep />}
-          {step == 3 && <AuthStepScreen />}
+          {step == 3 && <AuthStepScreen lockedEmail={lockedEmail} />}
 
           <View className="flex flex-col items-center justify-center">
             <Text className="font-secondary-regular text-sm text-gray-600">
