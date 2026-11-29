@@ -26,19 +26,23 @@ export class MicrosoftService {
         'O login do Microsoft não está configurado no servidor',
       );
     }
+    const loginMicrosoftRequestBody: Record<string, string> = {
+      client_id: clientId,
+      grant_type: 'authorization_code',
+      code: dto.code,
+      redirect_uri: dto.redirectUri,
+      code_verifier: dto.codeVerifier,
+    };
 
+    if (process.env.NODE_ENV !== 'production') {
+      loginMicrosoftRequestBody.client_secret = clientSecret;
+    }
     const tokenResponse = await fetch(
       'https://login.microsoftonline.com/common/oauth2/v2.0/token',
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          client_id: clientId,
-          grant_type: 'authorization_code',
-          code: dto.code,
-          redirect_uri: dto.redirectUri,
-          code_verifier: dto.codeVerifier,
-        }),
+        body: new URLSearchParams(loginMicrosoftRequestBody),
         signal: AbortSignal.timeout(10_000),
       },
     ).catch((e) => {
