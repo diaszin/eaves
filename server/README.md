@@ -1,6 +1,6 @@
 # API Eaves
 
-API REST do projeto Eaves, construída com NestJS, TypeScript e PostgreSQL. Ela oferece autenticação, autorização e gerenciamento de agendamentos. A documentação interativa Swagger é servida em `/api`.
+API REST do projeto Eaves, construída com NestJS, TypeScript e PostgreSQL. Ela oferece autenticação, autorização, agendamentos, agendas, questionários PHQ-9, diário pessoal e envio de e-mails. A documentação interativa Swagger é servida em `/api` (apenas fora de produção).
 
 ## Requisitos
 
@@ -21,6 +21,9 @@ DATABASE_URL=postgresql://eaves:change-me@localhost:5432/eaves
 JWT_SECRET=replace-with-a-long-random-secret
 PASSWORD_RESET_URL=https://app.eaves.com/reset-password
 MICROSOFT_CLIENT_ID=seu-client-id-do-entra
+MICROSOFT_CLIENT_SECRET=seu-client-secret-do-entra
+AZURE_EMAIL_SENDER=remetente@seu-dominio.com
+AZURE_COMMUNICATION_SERVICES_CONNECTION_STRING=sua-connection-string
 ALLOWED_ORIGINS=http://localhost:8081
 PORT=3000
 ```
@@ -53,13 +56,44 @@ docker compose logs -f api
 
 ## Rotas disponíveis
 
-- `POST /auth/signup`: cria uma conta.
-- `POST /auth/login`: autentica e retorna os dados de acesso.
-- `POST /auth/microsoft`: troca um código OAuth com PKCE por uma sessão Eaves.
-- `/appointments`: cria e lista agendamentos do usuário autenticado.
-- `/appointments/:id`: consulta, atualiza ou remove um agendamento.
+Todas as rotas têm o prefixo global `/api` (ex.: `POST /api/auth/login`).
 
-Consulte o Swagger para os esquemas de entrada e resposta. As rotas protegidas exigem autenticação; as políticas de autorização são aplicadas conforme a operação.
+- **Autenticação (`/auth`)**
+  - `POST /auth/signup`: cria uma conta.
+  - `POST /auth/login`: autentica e retorna os dados de acesso.
+  - `POST /auth/microsoft`: troca um código OAuth com PKCE por uma sessão Eaves.
+  - `GET` e `PATCH /auth/profile`: consulta e atualiza o perfil.
+  - `PUT /auth/profile/change-password`: altera a senha.
+  - `POST /auth/password/forgot` e `POST /auth/password/reset`: solicita e conclui a redefinição de senha.
+- **Agendamentos (`/appointments`)**
+  - `POST /appointments` e `GET /appointments`: cria e lista os agendamentos do usuário autenticado (a criação envia convite `.ics` por e-mail).
+  - `GET /appointments/all`: lista todos os agendamentos.
+  - `GET /appointments/professionals/:professionalId/monthly-count`: contagem mensal por profissional.
+  - `GET`, `PATCH` e `DELETE /appointments/:id`: consulta, atualiza ou remove.
+  - `PATCH /appointments/:id/cancel`: cancela um agendamento.
+- **Agendas (`/schedules`)**: `POST`, `GET`, `GET /:id`, `PATCH /:id`, `DELETE /:id` e `GET /schedules/user/:userId/slots` (horários disponíveis).
+- **Funcionários (`/employees`)**: `GET` e `GET /employees/:id`.
+- **Questionário PHQ-9 (`/survey`)**
+  - `GET /survey/phq`: obtém o questionário.
+  - `POST /survey/phq/daily/answer`: registra a resposta diária.
+  - `GET /survey/phq/daily/verify`: verifica se já foi respondido hoje.
+  - `GET /survey/phq/daily/responses` e `GET /survey/phq/daily/responses/:id`: consultam respostas.
+- **Diário pessoal (`/personal-journal`)**: `POST`, `GET`, `GET /journal/:id` e `GET /personal-journal/emotions`.
+- **Configurações (`/settings/general`)**: `GET` e `PATCH`.
+
+Consulte o Swagger para os esquemas de entrada e resposta. As rotas protegidas exigem autenticação; as políticas de autorização por perfil (coordinator, professor, lobby, trainee, patient) são aplicadas conforme a operação.
+
+## Dados de demonstração
+
+Com a API em execução, popule uma instância com dados fictícios:
+
+```bash
+yarn seed:demo
+yarn seed:demo --patients 40 --days 60
+yarn seed:demo --no-db   # apenas via endpoints, sem coordinator/lobby/trainee
+```
+
+O script usa os endpoints reais da API e acessa o banco apenas para promover usuários a coordinator/lobby/trainee e retroagir datas. É idempotente. Variáveis aceitas: `API_URL`, `SEED_PASSWORD` e `DATABASE_URL`.
 
 ## Testes e qualidade
 
