@@ -87,6 +87,7 @@ flowchart LR
 
 ### Plataforma Backoffice (`platform/`)
 
+- **Listas paginadas**: `GET /employees`, `GET /schedules`, `GET /appointments/patients` e `GET /survey/phq/daily/responses/patients` aceitam `page` e `pageSize`; os endpoints com busca tamb?m aceitam `search`. A resposta paginada usa `{ data, meta }`, com p?gina padr?o 1, tamanho padr?o 25 e m?ximo de 50 itens por p?gina. Sem `page` ou `pageSize`, os endpoints que j? existiam preservam o formato de resposta anterior.
 - **Three-Pane Application Layout**:
   - **Pane 1 (Navigation Rail - 64px)**: Barra vertical compacta com ícones, atalhos, controle de perfil, logout e controle de permissões por perfil (role-based).
   - **Pane 2 (Section Panel - 280px)**: Lista navegável com filtro de busca e badges para itens da seção selecionada.
