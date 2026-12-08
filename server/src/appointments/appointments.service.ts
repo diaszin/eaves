@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { UpdateAppointmentDto } from './dto/update-appointment.dto.js';
-import { FindOptionsSelect, LessThan, MoreThan, Repository } from 'typeorm';
+import { FindOptionsSelect, Repository } from 'typeorm';
 import { Role, User } from '../auth/entities/user.entity.js';
 import {
   Appointment,
@@ -22,6 +22,7 @@ import {
   PaginationQueryDto,
   paginationValues,
 } from '../common/pagination.dto.js';
+import { SchedulesService } from '../schedules/schedules.service.js';
 
 const APPOINTMENTS_TIME_ZONE = 'America/Bahia';
 // America/Bahia não tem horário de verão desde 2019 (UTC-3 fixo).
@@ -38,6 +39,7 @@ export class AppointmentsService {
     private readonly userService: AuthService,
     private readonly settingsService: GeneralSettingsService,
     private readonly mailService: MailService,
+    private readonly schedulesService: SchedulesService,
   ) {}
 
   async create(dto: {
@@ -74,21 +76,6 @@ export class AppointmentsService {
       initialDate.getTime() + therapySessionDurationMinutes * 60_000,
     );
 
-    const conflictingAppointment = await this.appointmentRepository.findOne({
-      where: {
-        professional: { id: professional.id },
-        status: AppointmentStatus.SCHEDULED,
-        initialDate: LessThan(endDate),
-        endDate: MoreThan(initialDate),
-      },
-    });
-
-    if (conflictingAppointment) {
-      throw new BadRequestException(
-        'O profissional já possui um agendamento nesse horário',
-      );
-    }
-
     const appointment = this.appointmentRepository.create({
       initialDate,
       endDate,
@@ -98,7 +85,30 @@ export class AppointmentsService {
       professional: professional,
     });
 
-    const saved = await this.appointmentRepository.save(appointment);
+    const saved = await this.appointmentRepository.manager.transaction(
+      async (manager) => {
+        await manager
+          .getRepository(User)
+          .createQueryBuilder('professional')
+          .setLock('pessimistic_write')
+          .where('professional.id = :id', { id: professional.id })
+          .getOne();
+
+        const available = await this.schedulesService.hasAvailableSlot(
+          professional.id,
+          initialDate,
+          endDate,
+          manager,
+        );
+        if (!available) {
+          throw new BadRequestException(
+            'O horário selecionado não está mais disponível',
+          );
+        }
+
+        return manager.getRepository(Appointment).save(appointment);
+      },
+    );
 
     await this.notifyParticipants(saved.id);
 
@@ -416,7 +426,7 @@ export class AppointmentsService {
     return { id, status: AppointmentStatus.CANCELLED };
   }
 
-  update(id: number, updateAppointmentDto: UpdateAppointmentDto) {
+  update(id: number, _updateAppointmentDto: UpdateAppointmentDto) {
     return `This action updates a #${id} appointment`;
   }
 
