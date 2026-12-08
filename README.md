@@ -4,7 +4,7 @@ Eaves é um projeto acadêmico voltado ao bem-estar e à saúde mental de estuda
 
 ## Componentes
 
-- `app/`: aplicativo mobile e web feito com React Native, Expo e TypeScript. A navegação usa Expo Router.
+- `app/`: aplicativo mobile (Android/iOS) e web (PWA) feito com Flutter e Dart, em arquitetura limpa por feature e com design system próprio (`app/packages/eaves_design_system`). Veja [`app/README.md`](app/README.md).
 - `platform/`: plataforma backoffice web feita com React, TypeScript, Vite e Tailwind CSS, seguindo o padrão Three-Pane Application Layout, voltada para coordenadores, professores, recepcionistas, estagiários e supervisores.
 - `server/`: API REST em NestJS, com autenticação, controle de acesso e persistência em PostgreSQL.
 - `docker-compose.yml`: ambiente local com API, plataforma backoffice (`platform`) e banco de dados.
@@ -23,8 +23,9 @@ Eaves é um projeto acadêmico voltado ao bem-estar e à saúde mental de estuda
 
 ## Requisitos
 
-- Node.js compatível com Expo e NestJS.
-- npm para o aplicativo e plataforma; Yarn 1.22.22 para o servidor e o build de produção.
+- Node.js compatível com NestJS e Vite.
+- npm para a plataforma; Yarn 1.22.22 para o servidor e o build de produção.
+- [FVM](https://fvm.app) para o aplicativo (a versão do Flutter fica fixada em `app/.fvmrc`).
 - Docker Desktop e Docker Compose para subir a API, a plataforma e o banco juntos.
 
 ## Início rápido com Docker
@@ -67,20 +68,13 @@ Eaves é um projeto acadêmico voltado ao bem-estar e à saúde mental de estuda
    
    ```bash
    cd app
-   npm install
+   fvm install
+   fvm flutter pub get
+   cp env/example.json env/dev.json   # ajuste API_URL e o client id da Microsoft
+   fvm flutter run --dart-define-from-file=env/dev.json
    ```
    
-   Crie `app/.env` e configure a URL da API:
-   
-   ```env
-   EXPO_PUBLIC_API_URL=http://localhost:3000
-   ```
-   
-   Para testar em um celular físico, substitua `localhost` pelo IP local do computador, por exemplo `http://192.168.1.20:3000`.
-   
-   ```bash
-   npx expo start
-   ```
+   Para testar em um celular físico, use o IP local do computador em `API_URL`, por exemplo `http://192.168.1.20:3000` (no emulador Android, `http://10.0.2.2:3000`).
 
 ## Arquitetura e padrões de projeto
 
@@ -89,7 +83,7 @@ O repositório segue uma arquitetura cliente-servidor distribuída:
 ```mermaid
 flowchart LR
   subgraph Frontend
-    A[App Expo / React Native]
+    A[App Flutter - Android, iOS e Web]
     P[Platform / React Three-Pane]
   end
 
@@ -105,6 +99,7 @@ flowchart LR
 
 ### Plataforma Backoffice (`platform/`)
 
+- **Listas paginadas**: `GET /employees`, `GET /schedules`, `GET /appointments/patients` e `GET /survey/phq/daily/responses/patients` aceitam `page` e `pageSize`; os endpoints com busca também aceitam `search`. A resposta paginada usa `{ data, meta }`, com página padrão 1, tamanho padrão 25 e máximo de 50 itens por página. Sem `page` ou `pageSize`, os endpoints que já existiam preservam o formato de resposta anterior.
 - **Three-Pane Application Layout**:
   - **Pane 1 (Navigation Rail - 64px)**: Barra vertical compacta com ícones, atalhos, controle de perfil, logout e controle de permissões por perfil (role-based).
   - **Pane 2 (Section Panel - 280px)**: Lista navegável com filtro de busca e badges para itens da seção selecionada.

@@ -48,11 +48,7 @@ export function groupByPatient(surveys: Survey[]): PatientSurveySummary[] {
       lastResponseAt: sorted[0].createdAt,
       surveys: sorted,
     }
-  }).sort(
-    (a, b) =>
-      new Date(b.lastResponseAt).getTime() -
-      new Date(a.lastResponseAt).getTime(),
-  )
+  }).sort((a, b) => new Date(b.lastResponseAt).getTime() - new Date(a.lastResponseAt).getTime())
 }
 
 export function searchPatients(
@@ -62,9 +58,7 @@ export function searchPatients(
   const q = query.trim().toLowerCase()
   if (!q) return summaries
   return summaries.filter(
-    (s) =>
-      s.displayName.toLowerCase().includes(q) ||
-      s.email.toLowerCase().includes(q),
+    (s) => s.displayName.toLowerCase().includes(q) || s.email.toLowerCase().includes(q),
   )
 }
 
@@ -76,10 +70,7 @@ export function hasActiveFilters(filters: PatientSurveyFilters): boolean {
   return !!(filters.from || filters.to || filters.category)
 }
 
-export function filterSurveys(
-  surveys: Survey[],
-  filters: PatientSurveyFilters,
-): Survey[] {
+export function filterSurveys(surveys: Survey[], filters: PatientSurveyFilters): Survey[] {
   const rangeValid = isDateRangeValid(filters.from, filters.to)
   return surveys.filter((survey) => {
     if (filters.category && survey.category !== filters.category) return false

@@ -7,6 +7,7 @@ import {
   ParseIntPipe,
   Post,
   QueryMethod,
+  Query,
 } from '@nestjs/common';
 import { SurveyService } from './survey.service.js';
 import { AnswerDailyPHQSurveyRequest } from './dto/survey.dto.js';
@@ -14,6 +15,7 @@ import { CurrentUser } from '@nestjs/authentication';
 import { User } from '../auth/entities/user.entity.js';
 import { Can } from '@nestjs/authorization';
 import { SurveyPolicy } from './survey.policy.js';
+import { PaginationQueryDto } from '../common/pagination.dto.js';
 
 @Controller('survey')
 export class SurveyController {
@@ -28,6 +30,20 @@ export class SurveyController {
   @Can(SurveyPolicy, 'viewResponses')
   getAnsweredPHQSurveys() {
     return this.surveyService.getAnsweredPHQ9Surveys();
+  }
+
+  @Get('phq/daily/responses/patients')
+  @Can(SurveyPolicy, 'viewResponses')
+  getAnsweredPHQSurveyPatients(@Query() query: PaginationQueryDto) {
+    return this.surveyService.getAnsweredPHQ9PatientSummaries(query);
+  }
+
+  @Get('phq/daily/responses/patients/:patientId')
+  @Can(SurveyPolicy, 'viewResponses')
+  getAnsweredPHQSurveysForPatient(
+    @Param('patientId', ParseIntPipe) patientId: number,
+  ) {
+    return this.surveyService.getAnsweredPHQ9SurveysForPatient(patientId);
   }
 
   @Get('phq/daily/responses/:id')

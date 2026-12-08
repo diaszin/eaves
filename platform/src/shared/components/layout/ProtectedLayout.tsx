@@ -36,8 +36,8 @@ export function ProtectedLayout() {
           <div className="mb-3 text-4xl">🚫</div>
           <h1 className="text-lg font-semibold text-red-700">Acesso Negado</h1>
           <p className="mt-2 text-sm text-red-600">
-            Sua conta de paciente não tem acesso à plataforma de gestão. Por
-            favor, utilize o aplicativo Eaves.
+            Sua conta de paciente não tem acesso à plataforma de gestão. Por favor, utilize o
+            aplicativo Eaves.
           </p>
           <div className="mt-6 flex justify-center">
             <Button

@@ -15,8 +15,7 @@ const variantClasses: Record<ButtonVariant, string> = {
     'bg-indigo-600 text-white hover:bg-indigo-700 focus:ring-indigo-500 disabled:bg-indigo-300',
   secondary:
     'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 focus:ring-indigo-500 disabled:opacity-50',
-  danger:
-    'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 disabled:bg-red-300',
+  danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 disabled:bg-red-300',
   ghost:
     'bg-transparent text-slate-600 hover:bg-slate-100 focus:ring-slate-400 disabled:opacity-50',
 }
@@ -29,15 +28,7 @@ const sizeClasses: Record<ButtonSize, string> = {
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    {
-      variant = 'primary',
-      size = 'md',
-      isLoading = false,
-      disabled,
-      children,
-      className,
-      ...rest
-    },
+    { variant = 'primary', size = 'md', isLoading = false, disabled, children, className, ...rest },
     ref,
   ) => {
     return (

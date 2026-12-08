@@ -12,9 +12,7 @@ export function ThreePaneLayout({ children }: ThreePaneLayoutProps) {
     <div className="flex h-screen w-full overflow-hidden bg-slate-50">
       <NavigationRail />
       <SectionPanel />
-      <main className="min-w-0 flex-1 overflow-auto bg-white">
-        {children ?? <Outlet />}
-      </main>
+      <main className="min-w-0 flex-1 overflow-auto bg-white">{children ?? <Outlet />}</main>
     </div>
   )
 }

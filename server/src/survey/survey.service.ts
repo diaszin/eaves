@@ -6,6 +6,11 @@ import { Question } from './entities/questions.entity.js';
 import { Answers } from './entities/answers.entity.js';
 import { AnswerDailyPHQSurveyRequest } from './dto/survey.dto.js';
 import { User } from '../auth/entities/user.entity.js';
+import {
+  paginatedResponse,
+  PaginationQueryDto,
+  paginationValues,
+} from '../common/pagination.dto.js';
 
 @Injectable()
 export class SurveyService {
@@ -46,6 +51,77 @@ export class SurveyService {
   async getAnsweredPHQ9Surveys() {
     const records = await this.surveyRepository.find({
       where: { type: 'PHQ' },
+      relations: {
+        question: true,
+        answer: true,
+        answeredBy: { profile: true },
+      },
+      order: { answeredDate: 'DESC', id: 'ASC' },
+    });
+
+    return this.toPHQ9Responses(records);
+  }
+
+  async getAnsweredPHQ9PatientSummaries(query: PaginationQueryDto) {
+    const answeredDay = `DATE((survey."answeredDate" AT TIME ZONE 'UTC') AT TIME ZONE 'America/Bahia')`;
+    const qb = this.surveyRepository
+      .createQueryBuilder('survey')
+      .innerJoin('survey.answeredBy', 'patient')
+      .leftJoin('patient.profile', 'profile')
+      .where('survey.type = :type', { type: 'PHQ' });
+
+    const search = query.search?.trim();
+    if (search) {
+      qb.andWhere(
+        '(patient.email ILIKE :search OR profile.fullname ILIKE :search)',
+        { search: `%${search}%` },
+      );
+    }
+
+    const countResult = await qb
+      .clone()
+      .select('COUNT(DISTINCT patient.id)', 'total')
+      .getRawOne<{ total: string }>();
+    const { page, pageSize, skip, take } = paginationValues(query);
+    const summaries = await qb
+      .clone()
+      .select('patient.id', 'patientId')
+      .addSelect('patient.email', 'email')
+      .addSelect('profile.fullname', 'fullname')
+      .addSelect(`COUNT(DISTINCT ${answeredDay})`, 'responseCount')
+      .addSelect('MAX(survey."answeredDate")', 'lastResponseAt')
+      .groupBy('patient.id')
+      .addGroupBy('patient.email')
+      .addGroupBy('profile.fullname')
+      .orderBy('MAX(survey."answeredDate")', 'DESC')
+      .addOrderBy('patient.id', 'ASC')
+      .offset(skip)
+      .limit(take)
+      .getRawMany<{
+        patientId: number | string;
+        email: string;
+        fullname: string | null;
+        responseCount: number | string;
+        lastResponseAt: Date | string;
+      }>();
+
+    return paginatedResponse(
+      summaries.map((summary) => ({
+        patientId: Number(summary.patientId),
+        email: summary.email,
+        displayName: summary.fullname ?? summary.email,
+        responseCount: Number(summary.responseCount),
+        lastResponseAt: summary.lastResponseAt,
+      })),
+      Number(countResult?.total ?? 0),
+      page,
+      pageSize,
+    );
+  }
+
+  async getAnsweredPHQ9SurveysForPatient(patientId: number) {
+    const records = await this.surveyRepository.find({
+      where: { type: 'PHQ', answeredBy: { id: patientId } },
       relations: {
         question: true,
         answer: true,
@@ -216,7 +292,10 @@ export class SurveyService {
       .innerJoin('survey.answeredBy', 'user')
       .where('user.id = :userId', { userId: user.id })
       .andWhere('survey.type = :type', { type: 'PHQ' })
-      .andWhere('CAST(survey."answeredDate" AS DATE) = CAST(:startOfDay AS DATE)', { startOfDay })
+      .andWhere(
+        'CAST(survey."answeredDate" AS DATE) = CAST(:startOfDay AS DATE)',
+        { startOfDay },
+      )
       .getCount();
 
     return count > 0;

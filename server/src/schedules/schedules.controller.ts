@@ -17,6 +17,7 @@ import { CreateScheduleDto } from './dto/create-schedule.dto.js';
 import { UpdateScheduleDto } from './dto/update-schedule.dto.js';
 import { SchedulesPolicy } from './schedules.policy.js';
 import { User } from '../auth/entities/user.entity.js';
+import { ListSchedulesQueryDto } from './dto/list-schedules-query.dto.js';
 
 @ApiTags('schedules')
 @ApiBearerAuth('JWT-auth')
@@ -35,23 +36,20 @@ export class SchedulesController {
 
   @Get()
   @Can(SchedulesPolicy, 'view')
-  findAll(
-    @CurrentUser() user: User,
-    @Query('userId') userId?: string,
-    @Query('isActive') isActive?: string,
-  ) {
+  findAll(@CurrentUser() user: User, @Query() query: ListSchedulesQueryDto) {
+    const { userId, isActive, page, pageSize, search } = query;
     return this.schedulesService.findAll(user, {
-      userId: userId ? +userId : undefined,
-      isActive: isActive !== undefined ? isActive === 'true' : undefined,
+      userId,
+      isActive: isActive === undefined ? undefined : isActive === 'true',
+      page,
+      pageSize,
+      search,
     });
   }
 
   @Get(':id')
   @Can(SchedulesPolicy, 'view')
-  findOne(
-    @CurrentUser() user: User,
-    @Param('id', ParseIntPipe) id: number,
-  ) {
+  findOne(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
     return this.schedulesService.findOne(id, user);
   }
 
@@ -67,10 +65,7 @@ export class SchedulesController {
 
   @Delete(':id')
   @Can(SchedulesPolicy, 'delete')
-  remove(
-    @CurrentUser() user: User,
-    @Param('id', ParseIntPipe) id: number,
-  ) {
+  remove(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
     return this.schedulesService.remove(id, user);
   }
 

@@ -5,9 +5,9 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Appointment } from './entities/appointment.entity.js';
 import { AppointmentsPolicy } from './appointments.policy.js';
 import { AuthModule } from '../auth/auth.module.js';
-import { AuthService } from '../auth/auth.service.js';
 import { GeneralSettingsModule } from '../settings/general-settings.module.js';
 import { MailModule } from '../mail/mail.module.js';
+import { SchedulesModule } from '../schedules/schedules.module.js';
 
 @Module({
   imports: [
@@ -15,6 +15,7 @@ import { MailModule } from '../mail/mail.module.js';
     AuthModule,
     GeneralSettingsModule,
     MailModule,
+    SchedulesModule,
   ],
   controllers: [AppointmentsController],
   providers: [AppointmentsService, AppointmentsPolicy],

@@ -2,6 +2,7 @@ import { Controller, Get, Param, Query } from '@nestjs/common';
 import { EmployeesService } from './employees.service.js';
 import { Can } from '@nestjs/authorization';
 import { EmployeesPolicy } from './employees.policy.js';
+import { ListEmployeesQueryDto } from './dto/list-employees-query.dto.js';
 
 @Controller('employees')
 export class EmployeesController {
@@ -9,8 +10,8 @@ export class EmployeesController {
 
   @Get()
   @Can(EmployeesPolicy, 'view')
-  async getEmployeesByRole(@Query('role') role: string) {
-    return this.employeesService.findEmployeesByRole(role);
+  async getEmployeesByRole(@Query() query: ListEmployeesQueryDto) {
+    return this.employeesService.findEmployeesByRole(query.role, query);
   }
 
   @Get('/:id')

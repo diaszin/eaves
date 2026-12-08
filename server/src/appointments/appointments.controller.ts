@@ -8,6 +8,7 @@ import {
   Param,
   ParseIntPipe,
   Delete,
+  Query,
 } from '@nestjs/common';
 import { AppointmentsService } from './appointments.service.js';
 import { CreateAppointmentDto } from './dto/create-appointment.dto.js';
@@ -18,6 +19,7 @@ import { Can } from '@nestjs/authorization';
 import { AppointmentsPolicy } from './appointments.policy.js';
 import { ApiBearerAuth, ApiOkResponse } from '@nestjs/swagger';
 import { MonthlyCountDto } from './dto/monthly-count.dto.js';
+import { PaginationQueryDto } from '../common/pagination.dto.js';
 
 @Controller('appointments')
 @ApiBearerAuth('JWT-auth')
@@ -62,6 +64,24 @@ export class AppointmentsController {
   })
   findAllUnlimited(@CurrentUser() user: User) {
     return this.appointmentsService.findAllUnlimited(user);
+  }
+
+  @Get('patients')
+  @Can(AppointmentsPolicy, 'view')
+  findPatientSummaries(
+    @CurrentUser() user: User,
+    @Query() query: PaginationQueryDto,
+  ) {
+    return this.appointmentsService.findPatientSummaries(user, query);
+  }
+
+  @Get('patients/:patientId')
+  @Can(AppointmentsPolicy, 'view')
+  findByPatient(
+    @CurrentUser() user: User,
+    @Param('patientId', ParseIntPipe) patientId: number,
+  ) {
+    return this.appointmentsService.findByPatient(user, patientId);
   }
 
   @Get('professionals/:professionalId/monthly-count')

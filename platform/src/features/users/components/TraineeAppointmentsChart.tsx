@@ -8,12 +8,32 @@ import { EmptyState } from '@/shared/components/ui/EmptyState'
 import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner'
 
 const MONTHS_SHORT = [
-  'jan', 'fev', 'mar', 'abr', 'mai', 'jun',
-  'jul', 'ago', 'set', 'out', 'nov', 'dez',
+  'jan',
+  'fev',
+  'mar',
+  'abr',
+  'mai',
+  'jun',
+  'jul',
+  'ago',
+  'set',
+  'out',
+  'nov',
+  'dez',
 ]
 const MONTHS_LONG = [
-  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
 ]
 
 function parseMonth(month: string) {
@@ -59,9 +79,7 @@ function Chart({ data }: { data: MonthlyAppointmentCount[] }) {
   const barW = Math.min(40, slot * 0.6)
   const y = (v: number) => PAD.top + plotH - (v / top) * plotH
 
-  const summary = data
-    .map((d) => `${longLabel(d.month)}: ${countLabel(d.count)}`)
-    .join('; ')
+  const summary = data.map((d) => `${longLabel(d.month)}: ${countLabel(d.count)}`).join('; ')
 
   return (
     <>
@@ -148,9 +166,7 @@ export function TraineeAppointmentsChart({ traineeId }: { traineeId: number }) {
 
   return (
     <section className="relative mt-6 min-w-0 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h3 className="text-base font-semibold text-slate-900">
-        Agendamentos por mês
-      </h3>
+      <h3 className="text-base font-semibold text-slate-900">Agendamentos por mês</h3>
       <p className="mb-4 text-sm text-slate-500">Últimos 6 meses</p>
 
       {isLoading ? (

@@ -38,18 +38,11 @@ export function SectionPanel() {
   const [search, setSearch] = useState('')
   const { user } = useAuth()
 
-  if (
-    !section ||
-    section === 'dashboard' ||
-    section === 'profile' ||
-    section === 'settings'
-  ) {
+  if (!section || section === 'dashboard' || section === 'profile' || section === 'settings') {
     return (
       <aside className="flex h-screen w-[280px] flex-shrink-0 flex-col border-r border-slate-200 bg-white">
         <div className="border-b border-slate-100 px-4 py-4">
-          <h2 className="font-semibold text-slate-800">
-            {section ? SECTION_TITLES[section] : ''}
-          </h2>
+          <h2 className="font-semibold text-slate-800">{section ? SECTION_TITLES[section] : ''}</h2>
         </div>
         <div className="flex flex-1 items-center justify-center">
           <p className="text-sm text-slate-400">
@@ -67,9 +60,7 @@ export function SectionPanel() {
   return (
     <aside className="flex h-screen w-[280px] flex-shrink-0 flex-col border-r border-slate-200 bg-white">
       <div className="border-b border-slate-100 px-4 py-4">
-        <h2 className="font-semibold text-slate-800">
-          {SECTION_TITLES[section] ?? section}
-        </h2>
+        <h2 className="font-semibold text-slate-800">{SECTION_TITLES[section] ?? section}</h2>
       </div>
 
       <div className="border-b border-slate-100 px-3 py-2">
@@ -88,20 +79,21 @@ export function SectionPanel() {
       <div className="flex-1 overflow-y-auto">
         {section === 'appointments' && (
           <AppointmentsList
+            key={search}
             search={search}
-            onSelect={(patientId) =>
-              navigate(`/appointments/patient/${patientId}`)
-            }
+            onSelect={(patientId) => navigate(`/appointments/patient/${patientId}`)}
           />
         )}
         {section === 'schedules' && (
           <SchedulesList
+            key={search}
             search={search}
             onSelect={(id) => navigate(`/schedules/${id}`)}
           />
         )}
         {section === 'trainees' && (
           <TraineesList
+            key={search}
             search={search}
             onSelect={(id) => navigate(`/trainees/${id}`)}
             userRole={user?.role}
@@ -109,12 +101,14 @@ export function SectionPanel() {
         )}
         {section === 'surveys' && (
           <SurveysList
+            key={search}
             search={search}
             onSelect={(patientId) => navigate(`/surveys/patient/${patientId}`)}
           />
         )}
         {section === 'journals' && (
           <JournalsList
+            key={search}
             search={search}
             onSelect={(id) => navigate(`/journals/${id}`)}
           />
