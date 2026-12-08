@@ -1,0 +1,14 @@
+# Splash nativo (mesma cor e imagem do expo-splash-screen).
+# Regenerar: fvm dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#208AEF"
+  image: assets/images/splash_icon.png
+  android: true
+  ios: true
+  web: true
+  web_image_mode: center
+  fullscreen: false
+  android_12:
+    color: "#208AEF"
+    image: assets/images/splash_icon.png
+    icon_background_color: "#208AEF"

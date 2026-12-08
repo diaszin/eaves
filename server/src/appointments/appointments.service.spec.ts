@@ -24,6 +24,7 @@ function setup(rawRows: { month: string; count: string }[] = []) {
     authService as never,
     {} as never,
     {} as never,
+    {} as never,
   );
   return { service, qb, repository, authService };
 }
@@ -127,6 +128,7 @@ describe('AppointmentsService.findAll / findAllUnlimited', () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
     );
     return { service, repository };
   }
@@ -173,6 +175,101 @@ describe('AppointmentsService.findAll / findAllUnlimited', () => {
   });
 });
 
+describe('AppointmentsService.findPatientSummaries', () => {
+  function createQueryBuilder() {
+    return {
+      select: vi.fn().mockReturnThis(),
+      addSelect: vi.fn().mockReturnThis(),
+      groupBy: vi.fn().mockReturnThis(),
+      addGroupBy: vi.fn().mockReturnThis(),
+      orderBy: vi.fn().mockReturnThis(),
+      addOrderBy: vi.fn().mockReturnThis(),
+      offset: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      getRawOne: vi.fn().mockResolvedValue({ total: '21' }),
+      getRawMany: vi.fn().mockResolvedValue([
+        {
+          patientId: '4',
+          email: 'patient@example.com',
+          fullname: 'Paciente Teste',
+          appointmentCount: '8',
+          lastAppointmentAt: '2026-12-01T10:00:00.000Z',
+        },
+      ]),
+    };
+  }
+
+  it('paginates grouped patients and preserves whole-patient counts', async () => {
+    const countQb = createQueryBuilder();
+    const pageQb = createQueryBuilder();
+    const qb = {
+      innerJoin: vi.fn().mockReturnThis(),
+      leftJoin: vi.fn().mockReturnThis(),
+      andWhere: vi.fn().mockReturnThis(),
+      clone: vi.fn().mockReturnValueOnce(countQb).mockReturnValueOnce(pageQb),
+    };
+    const repository = { createQueryBuilder: vi.fn().mockReturnValue(qb) };
+    const service = new AppointmentsService(
+      repository as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    const result = await service.findPatientSummaries(
+      { id: 1, role: Role.COORDINATOR } as never,
+      { page: 2, pageSize: 20, search: 'Paciente' },
+    );
+
+    expect(qb.andWhere).toHaveBeenCalledWith(
+      '(patient.email ILIKE :search OR profile.fullname ILIKE :search)',
+      { search: '%Paciente%' },
+    );
+    expect(pageQb.offset).toHaveBeenCalledWith(20);
+    expect(pageQb.limit).toHaveBeenCalledWith(20);
+    expect(result).toEqual({
+      data: [
+        {
+          patientId: 4,
+          email: 'patient@example.com',
+          displayName: 'Paciente Teste',
+          appointmentCount: 8,
+          lastAppointmentAt: '2026-12-01T10:00:00.000Z',
+        },
+      ],
+      meta: { page: 2, pageSize: 20, total: 21, totalPages: 2 },
+    });
+  });
+
+  it('restricts patient users to their own summary', async () => {
+    const countQb = createQueryBuilder();
+    const pageQb = createQueryBuilder();
+    const qb = {
+      innerJoin: vi.fn().mockReturnThis(),
+      leftJoin: vi.fn().mockReturnThis(),
+      andWhere: vi.fn().mockReturnThis(),
+      clone: vi.fn().mockReturnValueOnce(countQb).mockReturnValueOnce(pageQb),
+    };
+    const service = new AppointmentsService(
+      { createQueryBuilder: vi.fn().mockReturnValue(qb) } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    await service.findPatientSummaries({ id: 7, role: Role.PATIENT } as never, {
+      page: 1,
+      pageSize: 20,
+    });
+
+    expect(qb.andWhere).toHaveBeenCalledWith('patient.id = :patientId', {
+      patientId: 7,
+    });
+  });
+});
+
 describe('AppointmentsService.cancel', () => {
   const HOUR = 3_600_000;
 
@@ -186,6 +283,7 @@ describe('AppointmentsService.cancel', () => {
     };
     const service = new AppointmentsService(
       repository as never,
+      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -277,12 +375,28 @@ describe('AppointmentsService.cancel', () => {
   });
 });
 
-describe('AppointmentsService.create (conflito de horário)', () => {
-  function setupCreate(conflict: unknown) {
+describe('AppointmentsService.create (disponibilidade)', () => {
+  function setupCreate(available = true) {
+    const lockQuery = {
+      setLock: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      getOne: vi.fn().mockResolvedValue({ id: 7 }),
+    };
+    const save = vi.fn((value) => Promise.resolve({ id: 9, ...value }));
+    const manager = {
+      getRepository: vi
+        .fn()
+        .mockReturnValueOnce({
+          createQueryBuilder: vi.fn().mockReturnValue(lockQuery),
+        })
+        .mockReturnValueOnce({ save }),
+    };
     const repository = {
-      findOne: vi.fn().mockResolvedValue(conflict),
+      findOne: vi.fn().mockResolvedValue(null),
       create: vi.fn((value) => value),
-      save: vi.fn((value) => Promise.resolve(value)),
+      manager: {
+        transaction: vi.fn((callback) => callback(manager)),
+      },
     };
     const authService = {
       findByEmail: vi.fn().mockResolvedValue({ id: 20 }),
@@ -294,13 +408,25 @@ describe('AppointmentsService.create (conflito de horário)', () => {
     const mailService = {
       sendAppointmentEmail: vi.fn().mockResolvedValue({}),
     };
+    const schedulesService = {
+      hasAvailableSlot: vi.fn().mockResolvedValue(available),
+    };
     const service = new AppointmentsService(
       repository as never,
       authService as never,
       settings as never,
       mailService as never,
+      schedulesService as never,
     );
-    return { service, repository, mailService };
+    return {
+      service,
+      repository,
+      mailService,
+      schedulesService,
+      manager,
+      lockQuery,
+      save,
+    };
   }
 
   const dto = {
@@ -310,36 +436,39 @@ describe('AppointmentsService.create (conflito de horário)', () => {
     createdBy: { id: 1 } as never,
   };
 
-  it('considera somente agendamentos ativos na busca de conflito', async () => {
-    const { service, repository } = setupCreate(null);
+  it('serializa reservas do mesmo profissional antes de validar vagas', async () => {
+    const { service, schedulesService, manager, lockQuery } = setupCreate();
 
     await service.create(dto);
 
-    expect(repository.findOne.mock.calls[0][0].where).toMatchObject({
-      professional: { id: 7 },
-      status: AppointmentStatus.SCHEDULED,
-    });
+    expect(lockQuery.setLock).toHaveBeenCalledWith('pessimistic_write');
+    expect(schedulesService.hasAvailableSlot).toHaveBeenCalledWith(
+      7,
+      new Date(dto.initialDate),
+      new Date('2030-01-10T14:50:00.000Z'),
+      manager,
+    );
   });
 
-  it('salva quando não há conflito ativo', async () => {
-    const { service, repository } = setupCreate(null);
+  it('salva quando a escala ainda tem capacidade', async () => {
+    const { service, save } = setupCreate();
 
     await service.create(dto);
 
-    expect(repository.save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledTimes(1);
   });
 
-  it('recusa quando há conflito com agendamento ativo', async () => {
-    const { service, repository } = setupCreate({ id: 5 });
+  it('recusa uma criação quando o horário está cheio ou fora da escala', async () => {
+    const { service, save } = setupCreate(false);
 
     await expect(service.create(dto)).rejects.toThrow(
-      'O profissional já possui um agendamento nesse horário',
+      'O horário selecionado não está mais disponível',
     );
-    expect(repository.save).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('envia e-mail com .ics ao paciente e ao profissional, cada um com seu papel', async () => {
-    const { service, repository, mailService } = setupCreate(null);
+    const { service, repository, mailService } = setupCreate();
     const stored = {
       id: 9,
       initialDate: new Date('2030-01-10T14:00:00Z'),
@@ -348,9 +477,7 @@ describe('AppointmentsService.create (conflito de horário)', () => {
       patient: { email: 'p@example.com', profile: { fullname: 'Paula' } },
       professional: { email: 'pro@example.com', profile: { fullname: 'Caio' } },
     };
-    repository.findOne
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(stored);
+    repository.findOne.mockResolvedValue(stored);
 
     await service.create(dto);
 
@@ -374,8 +501,8 @@ describe('AppointmentsService.create (conflito de horário)', () => {
   });
 
   it('não falha o agendamento quando o envio de e-mail falha', async () => {
-    const { service, repository, mailService } = setupCreate(null);
-    repository.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce({
+    const { service, repository, mailService } = setupCreate();
+    repository.findOne.mockResolvedValue({
       id: 9,
       initialDate: new Date(),
       endDate: new Date(),

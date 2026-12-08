@@ -1,0 +1,44 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - packages/**
+    - widgetbook/**
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    # Nomenclatura (Effective Dart) tratada como erro.
+    file_names: error
+    library_names: error
+    non_constant_identifier_names: error
+    constant_identifier_names: error
+    always_use_package_imports: error
+    invalid_annotation_target: ignore
+
+linter:
+  rules:
+    - always_use_package_imports
+    - file_names
+    - library_names
+    - non_constant_identifier_names
+    - constant_identifier_names
+    - prefer_final_locals
+    - prefer_const_constructors
+    - unawaited_futures
+    - avoid_print
+
+# Regras que engessam o design system e a arquitetura limpa (ver packages/eaves_lints).
+plugins:
+  eaves_lints:
+    path: packages/eaves_lints
+
+formatter:
+  page_width: 120

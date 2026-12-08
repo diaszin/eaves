@@ -47,9 +47,7 @@ export default function JournalsPage() {
     <div className="flex h-full flex-col">
       {/* Header */}
       <div className="border-b border-slate-100 px-8 py-5">
-        <h1 className="text-xl font-semibold text-slate-900">
-          Diários dos Pacientes
-        </h1>
+        <h1 className="text-xl font-semibold text-slate-900">Diários dos Pacientes</h1>
         <p className="mt-0.5 text-sm text-slate-500">
           Registros de humor e bem-estar dos pacientes
         </p>

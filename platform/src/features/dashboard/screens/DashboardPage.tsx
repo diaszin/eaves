@@ -3,7 +3,7 @@ import { CalendarDays, Users, ClipboardList, TrendingUp } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/features/auth/contexts/auth'
 import { appointmentsService } from '@/features/appointments/services/appointments.service'
-import { usersService } from '@/features/users/services/users.service'
+import { userQueryKeys, usersService } from '@/features/users/services/users.service'
 import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner'
 import clsx from 'clsx'
 
@@ -57,27 +57,21 @@ export default function DashboardPage() {
   })
 
   const usersQ = useQuery({
-    queryKey: ['users'],
-    queryFn: () => usersService.list(),
+    queryKey: userQueryKeys.list({ role: 'trainee', page: 1, pageSize: 1 }),
+    queryFn: () => usersService.listPage({ role: 'trainee', page: 1, pageSize: 1 }),
     enabled: user?.role === 'coordinator' || user?.role === 'lobby',
   })
 
   const today = new Date().toISOString().split('T')[0]
   const todayAppointments = (appointmentsQ.data ?? []).filter(
-    (a) =>
-      a.status !== 'cancelled' && (a.initialDate ?? a.date)?.startsWith(today),
+    (a) => a.status !== 'cancelled' && (a.initialDate ?? a.date)?.startsWith(today),
   )
   const upcomingAppointments = (appointmentsQ.data ?? [])
-    .filter(
-      (a) =>
-        (a.status ?? 'scheduled') === 'scheduled' ||
-        a.status === 'confirmed',
-    )
+    .filter((a) => (a.status ?? 'scheduled') === 'scheduled' || a.status === 'confirmed')
     .slice(0, 5)
 
   const hour = new Date().getHours()
-  const greeting =
-    hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
+  const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
   const firstName = user?.profile?.fullname?.split(' ')[0] ?? 'usuário'
 
   return (
@@ -87,9 +81,7 @@ export default function DashboardPage() {
         <h1 className="text-2xl font-bold text-slate-900">
           {greeting}, {firstName}! 👋
         </h1>
-        <p className="mt-1 text-slate-500">
-          Aqui está um resumo do que está acontecendo hoje.
-        </p>
+        <p className="mt-1 text-slate-500">Aqui está um resumo do que está acontecendo hoje.</p>
       </div>
 
       {/* Stats cards */}
@@ -110,7 +102,7 @@ export default function DashboardPage() {
         {(user?.role === 'coordinator' || user?.role === 'lobby') && (
           <StatCard
             title="Estagiários cadastrados"
-            value={usersQ.isLoading ? '...' : String(usersQ.data?.length ?? 0)}
+            value={usersQ.isLoading ? '...' : String(usersQ.data?.meta.total ?? 0)}
             icon={<Users className="h-6 w-6" />}
             color="purple"
             onClick={() => navigate('/trainees')}
@@ -121,10 +113,7 @@ export default function DashboardPage() {
           value={
             appointmentsQ.isLoading
               ? '...'
-              : String(
-                  (appointmentsQ.data ?? []).filter((a) => a.status === 'completed')
-                    .length,
-                )
+              : String((appointmentsQ.data ?? []).filter((a) => a.status === 'completed').length)
           }
           icon={<ClipboardList className="h-6 w-6" />}
           color="green"
@@ -134,9 +123,7 @@ export default function DashboardPage() {
       {/* Upcoming appointments */}
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-slate-800">
-            Próximos Agendamentos
-          </h2>
+          <h2 className="text-base font-semibold text-slate-800">Próximos Agendamentos</h2>
           <button
             onClick={() => navigate('/appointments')}
             className="text-sm text-indigo-600 hover:text-indigo-700 hover:underline"
@@ -165,7 +152,9 @@ export default function DashboardPage() {
                   </div>
                   <div>
                     <p className="text-sm font-medium text-slate-800">
-                      {a.patient?.profile?.fullname ?? a.patient?.email ?? `Paciente #${a.patient?.id}`}
+                      {a.patient?.profile?.fullname ??
+                        a.patient?.email ??
+                        `Paciente #${a.patient?.id}`}
                     </p>
                     <p className="text-xs text-slate-500">
                       {formatDate(a.initialDate ?? a.date)} às{' '}
@@ -176,8 +165,7 @@ export default function DashboardPage() {
                 <span
                   className={clsx(
                     'rounded-full px-2.5 py-0.5 text-xs font-medium',
-                    STATUS_COLORS[a.status ?? 'scheduled'] ??
-                      'bg-slate-100 text-slate-600',
+                    STATUS_COLORS[a.status ?? 'scheduled'] ?? 'bg-slate-100 text-slate-600',
                   )}
                 >
                   {STATUS_LABELS[a.status ?? 'scheduled'] ?? a.status ?? 'Agendado'}
@@ -222,7 +210,9 @@ function StatCard({ title, value, icon, color, onClick }: StatCardProps) {
           <p className="text-sm text-slate-500">{title}</p>
           <p className="mt-1 text-3xl font-bold text-slate-900">{value}</p>
         </div>
-        <div className={clsx('flex h-12 w-12 items-center justify-center rounded-xl', c.bg, c.icon)}>
+        <div
+          className={clsx('flex h-12 w-12 items-center justify-center rounded-xl', c.bg, c.icon)}
+        >
           {icon}
         </div>
       </div>

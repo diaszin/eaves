@@ -18,12 +18,8 @@ export function JournalsList({ search, onSelect }: JournalsListProps) {
   })
   const query = search.toLowerCase()
   const filtered = items.filter((journal) => {
-    const name =
-      journal.patient?.profile?.fullname ?? journal.patient?.email ?? ''
-    return (
-      name.toLowerCase().includes(query) ||
-      journal.content.toLowerCase().includes(query)
-    )
+    const name = journal.patient?.profile?.fullname ?? journal.patient?.email ?? ''
+    return name.toLowerCase().includes(query) || journal.content.toLowerCase().includes(query)
   })
 
   if (isLoading) return <LoadingSpinner centered />
@@ -58,9 +54,7 @@ export function JournalsList({ search, onSelect }: JournalsListProps) {
         )
       })}
       {filtered.length === 0 && (
-        <li className="py-10 text-center text-sm text-slate-400">
-          Nenhuma entrada encontrada
-        </li>
+        <li className="py-10 text-center text-sm text-slate-400">Nenhuma entrada encontrada</li>
       )}
     </ul>
   )

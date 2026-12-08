@@ -1,10 +1,5 @@
 import { useMemo, useState } from 'react'
-import {
-  Navigate,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from 'react-router-dom'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Plus, CalendarDays, Clock, User, FileText, X } from 'lucide-react'
 import clsx from 'clsx'
@@ -15,7 +10,7 @@ import {
   type CreateAppointmentDto,
   type AppointmentStatus,
 } from '@/features/appointments/services/appointments.service'
-import { usersService } from '@/features/users/services/users.service'
+import { userQueryKeys, usersService } from '@/features/users/services/users.service'
 import { Button } from '@/shared/components/ui/Button'
 import { Input } from '@/shared/components/ui/Input'
 import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner'
@@ -86,19 +81,12 @@ function formatAppointmentTime(appointment: {
   })}`
 }
 
-function getAppointmentDuration(appointment: {
-  initialDate?: string
-  endDate?: string
-}) {
+function getAppointmentDuration(appointment: { initialDate?: string; endDate?: string }) {
   if (!appointment.initialDate || !appointment.endDate) return null
 
   const minutes =
-    (new Date(appointment.endDate).getTime() -
-      new Date(appointment.initialDate).getTime()) /
-    60_000
-  return Number.isFinite(minutes) && minutes >= 0
-    ? `${minutes} minutos`
-    : null
+    (new Date(appointment.endDate).getTime() - new Date(appointment.initialDate).getTime()) / 60_000
+  return Number.isFinite(minutes) && minutes >= 0 ? `${minutes} minutos` : null
 }
 
 interface CancelError {
@@ -107,9 +95,8 @@ interface CancelError {
 }
 
 function getApiErrorMessage(error: unknown): string {
-  const message = (
-    error as { response?: { data?: { message?: string | string[] } } }
-  )?.response?.data?.message
+  const message = (error as { response?: { data?: { message?: string | string[] } } })?.response
+    ?.data?.message
   if (Array.isArray(message)) return message.join(' ')
   return message ?? 'Não foi possível cancelar o agendamento. Tente novamente.'
 }
@@ -124,11 +111,16 @@ export default function AppointmentsPage() {
   const canCreate = user?.role === 'coordinator' || user?.role === 'lobby'
   const canEdit = user?.role === 'coordinator' || user?.role === 'lobby'
 
-  // Lista completa (agrupada por paciente); usada pelo perfil e pela rota legada
-  const listQ = useQuery({
-    queryKey: ['appointments', 'all'],
-    queryFn: () => appointmentsService.listAll(),
-    enabled: !!id || !!patientId,
+  const legacyAppointmentQ = useQuery({
+    queryKey: ['appointments', 'detail', id],
+    queryFn: () => appointmentsService.getById(Number(id)),
+    enabled: !!id,
+  })
+
+  const patientAppointmentsQ = useQuery({
+    queryKey: ['appointments', 'patient', patientId],
+    queryFn: () => appointmentsService.listByPatient(Number(patientId)),
+    enabled: !!patientId,
   })
 
   // Create mutation
@@ -161,15 +153,9 @@ export default function AppointmentsPage() {
     <div className="flex h-full flex-col">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-100 px-8 py-5">
-        <h1 className="text-xl font-semibold text-slate-900">
-          Agendamentos
-        </h1>
+        <h1 className="text-xl font-semibold text-slate-900">Agendamentos</h1>
         {canCreate && (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setShowForm(true)}
-          >
+          <Button variant="primary" size="sm" onClick={() => setShowForm(true)}>
             <Plus className="h-4 w-4" />
             Novo Agendamento
           </Button>
@@ -203,28 +189,25 @@ export default function AppointmentsPage() {
               icon={<CalendarDays className="h-7 w-7" />}
             />
           )
-        ) : listQ.isLoading ? (
+        ) : (id ? legacyAppointmentQ.isLoading : patientAppointmentsQ.isLoading) ? (
           <LoadingSpinner centered />
-        ) : listQ.error || !listQ.data ? (
+        ) : (id ? legacyAppointmentQ.error : patientAppointmentsQ.error) ? (
           <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-700">
             <p>Erro ao carregar agendamentos.</p>
             <button
               type="button"
-              onClick={() => listQ.refetch()}
+              onClick={() => (id ? legacyAppointmentQ.refetch() : patientAppointmentsQ.refetch())}
               className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
             >
               Tentar novamente
             </button>
           </div>
         ) : id ? (
-          <LegacyAppointmentRedirect
-            appointmentId={Number(id)}
-            appointments={listQ.data}
-          />
+          <LegacyAppointmentRedirect appointment={legacyAppointmentQ.data} />
         ) : (
           <PatientProfileLoader
             patientId={Number(patientId)}
-            appointments={listQ.data}
+            appointments={patientAppointmentsQ.data ?? []}
             canEdit={canEdit}
             onCancel={(apptId) => cancelMutation.mutate(apptId)}
             isCancelling={cancelMutation.isPending}
@@ -236,20 +219,10 @@ export default function AppointmentsPage() {
   )
 }
 
-function LegacyAppointmentRedirect({
-  appointmentId,
-  appointments,
-}: {
-  appointmentId: number
-  appointments: Appointment[]
-}) {
-  const appointment = appointments.find((a) => a.id === appointmentId)
+function LegacyAppointmentRedirect({ appointment }: { appointment?: Appointment }) {
   if (!appointment?.patient) {
     return (
-      <EmptyState
-        title="Agendamento não encontrado"
-        icon={<CalendarDays className="h-7 w-7" />}
-      />
+      <EmptyState title="Agendamento não encontrado" icon={<CalendarDays className="h-7 w-7" />} />
     )
   }
   return (
@@ -280,12 +253,7 @@ function PatientProfileLoader({
     [appointments, patientId],
   )
   if (!patient) {
-    return (
-      <EmptyState
-        title="Paciente não encontrado"
-        icon={<User className="h-7 w-7" />}
-      />
-    )
+    return <EmptyState title="Paciente não encontrado" icon={<User className="h-7 w-7" />} />
   }
   return (
     <PatientProfile
@@ -325,12 +293,11 @@ function PatientProfile({
   )
 
   const requestedId = Number(searchParams.get('appointment'))
-  const selected =
-    filtered.find((a) => a.id === requestedId) ?? filtered[0] ?? null
+  const selected = filtered.find((a) => a.id === requestedId) ?? filtered[0] ?? null
 
   // A listagem não traz as observações; o detalhe completo vem de getById.
   const detailQ = useQuery({
-    queryKey: ['appointments', selected?.id],
+    queryKey: ['appointments', 'detail', selected?.id],
     queryFn: () => appointmentsService.getById(selected!.id),
     enabled: !!selected,
   })
@@ -383,10 +350,7 @@ function PatientProfile({
                 <button
                   type="button"
                   onClick={() =>
-                    setSearchParams(
-                      { appointment: String(appointment.id) },
-                      { replace: true },
-                    )
+                    setSearchParams({ appointment: String(appointment.id) }, { replace: true })
                   }
                   className={clsx(
                     'w-full rounded-xl border bg-white p-3 text-left shadow-sm transition-colors hover:bg-slate-50',
@@ -442,11 +406,7 @@ function PatientProfile({
                 canEdit={canEdit}
                 onCancel={() => onCancel(detailQ.data!.id)}
                 isCancelling={isCancelling}
-                error={
-                  cancelError?.id === detailQ.data.id
-                    ? cancelError.message
-                    : undefined
-                }
+                error={cancelError?.id === detailQ.data.id ? cancelError.message : undefined}
               />
             ) : null}
           </div>
@@ -513,11 +473,7 @@ function AppointmentDetail({
           value={formatAppointmentTime(appointment)}
         />
         {duration && (
-          <InfoField
-            icon={<Clock className="h-4 w-4" />}
-            label="Duração"
-            value={duration}
-          />
+          <InfoField icon={<Clock className="h-4 w-4" />} label="Duração" value={duration} />
         )}
         <InfoField
           icon={<User className="h-4 w-4" />}
@@ -527,11 +483,7 @@ function AppointmentDetail({
         <InfoField
           icon={<User className="h-4 w-4" />}
           label="Paciente"
-          value={
-            appointment.patient?.profile?.fullname ??
-            appointment.patient?.email ??
-            '—'
-          }
+          value={appointment.patient?.profile?.fullname ?? appointment.patient?.email ?? '—'}
         />
       </div>
 
@@ -550,16 +502,10 @@ function AppointmentDetail({
           {confirming ? (
             <div className="rounded-lg border border-red-200 bg-red-50 p-4">
               <p className="mb-3 text-sm text-red-700">
-                Tem certeza que deseja cancelar este agendamento? Essa ação não
-                pode ser desfeita.
+                Tem certeza que deseja cancelar este agendamento? Essa ação não pode ser desfeita.
               </p>
               <div className="flex gap-3">
-                <Button
-                  variant="danger"
-                  size="sm"
-                  onClick={onCancel}
-                  isLoading={isCancelling}
-                >
+                <Button variant="danger" size="sm" onClick={onCancel} isLoading={isCancelling}>
                   Confirmar cancelamento
                 </Button>
                 <Button
@@ -573,11 +519,7 @@ function AppointmentDetail({
               </div>
             </div>
           ) : (
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={() => setConfirming(true)}
-            >
+            <Button variant="danger" size="sm" onClick={() => setConfirming(true)}>
               Cancelar Agendamento
             </Button>
           )}
@@ -629,7 +571,7 @@ function NewAppointmentForm({
   const [professionalId, setProfessionalId] = useState('')
   const [notes, setNotes] = useState('')
   const professionalsQ = useQuery({
-    queryKey: ['employees', 'trainee'],
+    queryKey: userQueryKeys.list({ role: 'trainee' }),
     queryFn: () => usersService.list({ role: 'trainee' }),
   })
 
@@ -678,9 +620,7 @@ function NewAppointmentForm({
           disabled={professionalsQ.isLoading || !professionalsQ.data?.length}
         >
           <option value="">
-            {professionalsQ.isLoading
-              ? 'Carregando estagiários...'
-              : 'Selecione um estagiário'}
+            {professionalsQ.isLoading ? 'Carregando estagiários...' : 'Selecione um estagiário'}
           </option>
           {professionalsQ.data?.map((professional) => (
             <option key={professional.id} value={professional.id}>

@@ -4,14 +4,62 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { LessThan, MoreThan, Repository, type EntityManager } from 'typeorm';
 import { Schedule } from './entities/schedule.entity.js';
 import { ScheduleShift } from './entities/schedule-shift.entity.js';
 import { AuthService } from '../auth/auth.service.js';
-import { User, Role } from '../auth/entities/user.entity.js';
+import { User } from '../auth/entities/user.entity.js';
 import { CreateScheduleDto } from './dto/create-schedule.dto.js';
 import { UpdateScheduleDto } from './dto/update-schedule.dto.js';
 import { GeneralSettingsService } from '../settings/general-settings.service.js';
+import {
+  Appointment,
+  AppointmentStatus,
+} from '../appointments/entities/appointment.entity.js';
+import {
+  hasPagination,
+  paginatedResponse,
+  PaginationQueryDto,
+  paginationValues,
+} from '../common/pagination.dto.js';
+
+const APPOINTMENTS_TIME_ZONE = 'America/Bahia';
+// Bahia has remained UTC-03 year-round since 2019.
+const BAHIA_UTC_OFFSET_MINUTES = -180;
+
+function getDatePartsInBahia(date: Date) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: APPOINTMENTS_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const value = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)!.value;
+
+  return {
+    year: value('year'),
+    month: value('month'),
+    day: value('day'),
+  };
+}
+
+function localDateTimeToUtc(date: string, time: string) {
+  const [year, month, day] = date.split('-').map(Number);
+  const [hour, minute] = time.split(':').map(Number);
+  return new Date(
+    Date.UTC(
+      year,
+      month - 1,
+      day,
+      hour - BAHIA_UTC_OFFSET_MINUTES / 60,
+      minute,
+    ),
+  );
+}
 
 function getTimeSlots(
   startTime: string,
@@ -50,6 +98,8 @@ export class SchedulesService {
     private readonly shiftRepository: Repository<ScheduleShift>,
     private readonly authService: AuthService,
     private readonly settingsService: GeneralSettingsService,
+    @InjectRepository(Appointment)
+    private readonly appointmentRepository: Repository<Appointment>,
   ) {}
 
   async create(dto: CreateScheduleDto, createdBy: User) {
@@ -90,8 +140,8 @@ export class SchedulesService {
   }
 
   async findAll(
-    currentUser: User,
-    filters?: { userId?: number; isActive?: boolean },
+    _currentUser: User,
+    filters?: PaginationQueryDto & { userId?: number; isActive?: boolean },
   ) {
     const qb = this.scheduleRepository
       .createQueryBuilder('schedule')
@@ -113,10 +163,46 @@ export class SchedulesService {
 
     qb.orderBy('schedule.startDate', 'DESC').addOrderBy('schedule.id', 'DESC');
 
+    const search = filters?.search?.trim();
+    if (search) {
+      qb.andWhere(
+        '(schedule.title ILIKE :search OR profile.fullname ILIKE :search OR user.email ILIKE :search)',
+        { search: `%${search}%` },
+      );
+    }
+
+    if (filters && hasPagination(filters)) {
+      const { page, pageSize, skip, take } = paginationValues(filters);
+      const summary = await qb
+        .clone()
+        .orderBy()
+        .select(
+          'COUNT(DISTINCT CASE WHEN schedule.isActive = true THEN schedule.id END)',
+          'activeCount',
+        )
+        .addSelect('COUNT(DISTINCT shifts.id)', 'shiftCount')
+        .addSelect('COUNT(DISTINCT user.id)', 'professionalCount')
+        .getRawOne<{
+          activeCount: string;
+          shiftCount: string;
+          professionalCount: string;
+        }>();
+      qb.skip(skip).take(take);
+      const [data, total] = await qb.getManyAndCount();
+      return {
+        ...paginatedResponse(data, total, page, pageSize),
+        summary: {
+          activeCount: Number(summary?.activeCount ?? 0),
+          shiftCount: Number(summary?.shiftCount ?? 0),
+          professionalCount: Number(summary?.professionalCount ?? 0),
+        },
+      };
+    }
+
     return qb.getMany();
   }
 
-  async findOne(id: number, currentUser?: User) {
+  async findOne(id: number, _currentUser?: User) {
     const schedule = await this.scheduleRepository.findOne({
       where: { id },
       relations: {
@@ -187,7 +273,11 @@ export class SchedulesService {
     return { success: true, message: `Escala #${id} removida com sucesso.` };
   }
 
-  async getSlotsByUserAndDate(userId: number, dateStr: string) {
+  async getSlotsByUserAndDate(
+    userId: number,
+    dateStr: string,
+    manager?: EntityManager,
+  ) {
     const targetDate = new Date(dateStr);
     if (isNaN(targetDate.getTime())) {
       throw new BadRequestException('Data inválida.');
@@ -199,15 +289,34 @@ export class SchedulesService {
       throw new BadRequestException('Intervalo de horário inválido.');
     }
 
-    const dayOfWeek = targetDate.getUTCDay(); // 0 = Domingo, 1 = Segunda, etc.
-    const isoDateOnly = dateStr.slice(0, 10);
+    const dateParts = getDatePartsInBahia(targetDate);
+    const isoDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(dateStr)
+      ? dateStr
+      : `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+    const [year, month, day] = isoDateOnly.split('-').map(Number);
+    const dayOfWeek = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+    const dayStart = localDateTimeToUtc(isoDateOnly, '00:00');
+    const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60_000);
 
-    const schedules = await this.scheduleRepository.find({
+    const schedules = await (
+      manager?.getRepository(Schedule) ?? this.scheduleRepository
+    ).find({
       where: {
         user: { id: userId },
         isActive: true,
       },
       relations: { shifts: true },
+    });
+    const appointments = await (
+      manager?.getRepository(Appointment) ?? this.appointmentRepository
+    ).find({
+      select: { initialDate: true, endDate: true },
+      where: {
+        professional: { id: userId },
+        status: AppointmentStatus.SCHEDULED,
+        initialDate: LessThan(dayEnd),
+        endDate: MoreThan(dayStart),
+      },
     });
 
     const activeSlots = [];
@@ -227,12 +336,45 @@ export class SchedulesService {
           shift.endTime,
           slotDuration,
         )) {
-          activeSlots.push(Object.assign({}, shift, slot));
+          const slotStart = localDateTimeToUtc(isoDateOnly, slot.startTime);
+          const slotEnd = localDateTimeToUtc(isoDateOnly, slot.endTime);
+          const occupiedCapacity = appointments.filter(
+            (appointment) =>
+              appointment.initialDate < slotEnd &&
+              appointment.endDate > slotStart,
+          ).length;
+
+          if (occupiedCapacity < shift.maxCapacity) {
+            activeSlots.push(Object.assign({}, shift, slot));
+          }
         }
       }
     }
 
     return activeSlots;
+  }
+
+  async hasAvailableSlot(
+    userId: number,
+    initialDate: Date,
+    endDate: Date,
+    manager?: EntityManager,
+  ): Promise<boolean> {
+    const dateParts = getDatePartsInBahia(initialDate);
+    const isoDateOnly = `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+    const slots = await this.getSlotsByUserAndDate(
+      userId,
+      initialDate.toISOString(),
+      manager,
+    );
+
+    return slots.some(
+      (slot) =>
+        localDateTimeToUtc(isoDateOnly, slot.startTime).getTime() ===
+          initialDate.getTime() &&
+        localDateTimeToUtc(isoDateOnly, slot.endTime).getTime() ===
+          endDate.getTime(),
+    );
   }
 
   async getCalendarByTrainee(
@@ -293,11 +435,12 @@ export class SchedulesService {
               shift.endTime,
               slotDuration,
             )) {
-              shiftsForDates.push({
-                ...shift,
-                date: dateString,
-                ...slot,
-              });
+              shiftsForDates.push(
+                Object.assign({}, shift, {
+                  date: dateString,
+                  ...slot,
+                }),
+              );
             }
           }
         }
@@ -305,7 +448,7 @@ export class SchedulesService {
         date.setUTCDate(date.getUTCDate() + 1);
       }
 
-      return { ...schedule, shifts: shiftsForDates };
+      return Object.assign({}, schedule, { shifts: shiftsForDates });
     });
   }
 }

@@ -50,10 +50,16 @@ const SEVERITY_STYLES: Record<Survey['severity'], { bar: string; badge: string }
 export default function SurveysPage() {
   const { id, patientId } = useParams<{ id?: string; patientId?: string }>()
 
-  const listQ = useQuery({
-    queryKey: ['surveys'],
-    queryFn: () => surveysService.list(),
-    enabled: !!id || !!patientId,
+  const detailQ = useQuery({
+    queryKey: ['surveys', 'detail', id],
+    queryFn: () => surveysService.getById(Number(id)),
+    enabled: !!id,
+  })
+
+  const patientSurveysQ = useQuery({
+    queryKey: ['surveys', 'patient', patientId],
+    queryFn: () => surveysService.listByPatient(Number(patientId)),
+    enabled: !!patientId,
   })
 
   let content: ReactNode
@@ -65,15 +71,17 @@ export default function SurveysPage() {
         icon={<ClipboardList className="h-7 w-7" />}
       />
     )
-  } else if (listQ.isLoading) {
+  } else if (id && detailQ.isLoading) {
     content = <LoadingSpinner centered />
-  } else if (listQ.error || !listQ.data) {
+  } else if (patientId && patientSurveysQ.isLoading) {
+    content = <LoadingSpinner centered />
+  } else if ((id && detailQ.error) || (patientId && patientSurveysQ.error)) {
     content = (
       <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-700">
         <p>Erro ao carregar pesquisas.</p>
         <button
           type="button"
-          onClick={() => listQ.refetch()}
+          onClick={() => (id ? detailQ.refetch() : patientSurveysQ.refetch())}
           className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
         >
           Tentar novamente
@@ -81,13 +89,9 @@ export default function SurveysPage() {
       </div>
     )
   } else if (id) {
-    // Rota legada /surveys/:id (id de uma resposta): abre o perfil do paciente dono.
-    const survey = listQ.data.find((s) => s.id === Number(id))
+    const survey = detailQ.data
     content = survey ? (
-      <Navigate
-        to={`/surveys/patient/${survey.patient.id}?response=${survey.id}`}
-        replace
-      />
+      <Navigate to={`/surveys/patient/${survey.patient.id}?response=${survey.id}`} replace />
     ) : (
       <EmptyState
         title="Questionário não encontrado"
@@ -95,16 +99,13 @@ export default function SurveysPage() {
       />
     )
   } else {
-    const patient = groupByPatient(listQ.data).find(
+    const patient = groupByPatient(patientSurveysQ.data ?? []).find(
       (p) => p.patientId === Number(patientId),
     )
     content = patient ? (
       <PatientProfile key={patient.patientId} patient={patient} />
     ) : (
-      <EmptyState
-        title="Paciente não encontrado"
-        icon={<User className="h-7 w-7" />}
-      />
+      <EmptyState title="Paciente não encontrado" icon={<User className="h-7 w-7" />} />
     )
   }
 
@@ -114,8 +115,7 @@ export default function SurveysPage() {
       <div className="border-b border-slate-100 px-8 py-5">
         <h1 className="text-xl font-semibold text-slate-900">Pesquisas</h1>
         <p className="mt-0.5 text-sm text-slate-500">
-          Respostas dos pacientes agrupadas por pessoa — PHQ-9 (Patient Health
-          Questionnaire)
+          Respostas dos pacientes agrupadas por pessoa — PHQ-9 (Patient Health Questionnaire)
         </p>
       </div>
 
@@ -128,18 +128,14 @@ function PatientProfile({ patient }: { patient: PatientSurveySummary }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [filters, setFilters] = useState<SurveyFiltersState>(EMPTY_FILTERS)
 
-  const categories = useMemo(
-    () => getAvailableCategories(patient.surveys),
-    [patient.surveys],
-  )
+  const categories = useMemo(() => getAvailableCategories(patient.surveys), [patient.surveys])
   const filtered = useMemo(
     () => filterSurveys(patient.surveys, filters),
     [patient.surveys, filters],
   )
 
   const requestedId = Number(searchParams.get('response'))
-  const selected =
-    filtered.find((s) => s.id === requestedId) ?? filtered[0] ?? null
+  const selected = filtered.find((s) => s.id === requestedId) ?? filtered[0] ?? null
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -155,18 +151,13 @@ function PatientProfile({ patient }: { patient: PatientSurveySummary }) {
             </span>
             <span className="flex items-center gap-1">
               <ClipboardList className="h-3 w-3" />
-              {patient.responseCount}{' '}
-              {patient.responseCount === 1 ? 'resposta' : 'respostas'}
+              {patient.responseCount} {patient.responseCount === 1 ? 'resposta' : 'respostas'}
             </span>
           </div>
         </div>
       </div>
 
-      <PatientSurveyFilters
-        filters={filters}
-        categories={categories}
-        onChange={setFilters}
-      />
+      <PatientSurveyFilters filters={filters} categories={categories} onChange={setFilters} />
 
       {filtered.length === 0 ? (
         <EmptyState
@@ -257,9 +248,7 @@ function SurveyDetail({ survey }: { survey: Survey }) {
             </span>
           </div>
         </div>
-        <ExportMenu
-          onExport={(format) => exportDocument(buildSurveyExport(survey), format)}
-        />
+        <ExportMenu onExport={(format) => exportDocument(buildSurveyExport(survey), format)} />
       </div>
 
       {/* Score summary */}
@@ -272,16 +261,9 @@ function SurveyDetail({ survey }: { survey: Survey }) {
               <span className="text-lg font-normal text-slate-400">/27</span>
             </p>
           </div>
-          <div
-            className={clsx(
-              'rounded-xl px-4 py-2 text-center',
-              styles.badge,
-            )}
-          >
+          <div className={clsx('rounded-xl px-4 py-2 text-center', styles.badge)}>
             <p className="text-xs font-medium opacity-70">Severidade</p>
-            <p className="font-semibold">
-              {PHQ9_SEVERITY_LABELS[survey.severity]}
-            </p>
+            <p className="font-semibold">{PHQ9_SEVERITY_LABELS[survey.severity]}</p>
           </div>
         </div>
 
@@ -310,8 +292,7 @@ function SurveyDetail({ survey }: { survey: Survey }) {
               <div key={idx} className="rounded-lg bg-slate-50 p-4">
                 <div className="mb-2 flex items-start justify-between gap-2">
                   <p className="text-sm text-slate-700">
-                    <span className="font-medium text-slate-900">{idx + 1}.</span>{' '}
-                    {question}
+                    <span className="font-medium text-slate-900">{idx + 1}.</span> {question}
                   </p>
                   <span
                     className={clsx(

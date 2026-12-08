@@ -34,9 +34,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           {...rest}
         />
         {error && <p className="text-xs text-red-600">{error}</p>}
-        {!error && helperText && (
-          <p className="text-xs text-slate-500">{helperText}</p>
-        )}
+        {!error && helperText && <p className="text-xs text-slate-500">{helperText}</p>}
       </div>
     )
   },

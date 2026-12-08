@@ -31,9 +31,7 @@ export const MOOD_EMOJIS: Record<NonNullable<JournalEntry['mood']>, string> = {
 
 export const journalsService = {
   list: async (params?: { patientId?: number }): Promise<JournalEntry[]> => {
-    const data = await http
-      .get<JournalEntry[]>('/journals', { params })
-      .then((r) => r.data)
+    const data = await http.get<JournalEntry[]>('/journals', { params }).then((r) => r.data)
 
     if (Array.isArray(data)) {
       return data
