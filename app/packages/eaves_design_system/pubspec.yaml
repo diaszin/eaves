@@ -1,0 +1,48 @@
+name: eaves_design_system
+description: Design system do Eaves — tokens, tema e componentes. Único lugar autorizado a definir estilo.
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_animate: ^4.5.2
+  font_awesome_flutter: ^11.0.0
+  intl: ^0.20.3
+  lottie: ^3.8.2
+  material_ui: ^1.13.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/animations/
+    - assets/images/
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/manrope_regular.ttf
+          weight: 400
+        - asset: assets/fonts/manrope_medium.ttf
+          weight: 500
+        - asset: assets/fonts/manrope_semi_bold.ttf
+          weight: 600
+        - asset: assets/fonts/manrope_bold.ttf
+          weight: 700
+    - family: OpenSans
+      fonts:
+        - asset: assets/fonts/open_sans_regular.ttf
+          weight: 400
+        - asset: assets/fonts/open_sans_medium.ttf
+          weight: 500
+        - asset: assets/fonts/open_sans_semi_bold.ttf
+          weight: 600
+        - asset: assets/fonts/open_sans_bold.ttf
+          weight: 700
