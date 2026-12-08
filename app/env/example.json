@@ -1,0 +1,5 @@
+{
+  "API_URL": "http://localhost:3000",
+  "MICROSOFT_CLIENT_ID": "00000000-0000-0000-0000-000000000000",
+  "MICROSOFT_REDIRECT_URL": "http://localhost:8080/auth.html"
+}

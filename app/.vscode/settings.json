@@ -1,13 +1,16 @@
 {
+  "dart.flutterSdkPath": ".fvm/flutter_sdk",
+  "dart.lineLength": 120,
   "editor.codeActionsOnSave": {
     "source.fixAll": "explicit",
-    "source.organizeImports": "explicit",
-    "source.sortMembers": "explicit"
+    "source.organizeImports": "explicit"
   },
-  "tailwindCSS.classAttributes": [
-    "class",
-    "className",
-    "headerClassName"
-  ],
-  "material-icon-theme.activeIconPack": "react"
+  "[dart]": {
+    "editor.rulers": [120],
+    "editor.formatOnSave": true
+  },
+  "files.exclude": {
+    "**/*.freezed.dart": false,
+    "**/*.g.dart": false
+  }
 }
