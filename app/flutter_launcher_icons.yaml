@@ -1,0 +1,17 @@
+# Ícones nativos gerados a partir dos assets do app (mesma configuração do antigo app.json do Expo).
+# Regenerar: fvm dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: assets/images/icon.png
+  android: true
+  min_sdk_android: 21
+  adaptive_icon_background: assets/images/android_icon_background.png
+  adaptive_icon_foreground: assets/images/android_icon_foreground.png
+  adaptive_icon_monochrome: assets/images/android_icon_monochrome.png
+  ios: true
+  remove_alpha_ios: true
+  background_color_ios: "#E6F4FE"
+  web:
+    generate: true
+    image_path: assets/images/icon.png
+    background_color: "#FFFFFF"
+    theme_color: "#76B5E1"
