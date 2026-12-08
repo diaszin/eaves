@@ -10,7 +10,7 @@ import {
   type CreateAppointmentDto,
   type AppointmentStatus,
 } from '@/features/appointments/services/appointments.service'
-import { usersService } from '@/features/users/services/users.service'
+import { userQueryKeys, usersService } from '@/features/users/services/users.service'
 import { Button } from '@/shared/components/ui/Button'
 import { Input } from '@/shared/components/ui/Input'
 import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner'
@@ -111,11 +111,16 @@ export default function AppointmentsPage() {
   const canCreate = user?.role === 'coordinator' || user?.role === 'lobby'
   const canEdit = user?.role === 'coordinator' || user?.role === 'lobby'
 
-  // Lista completa (agrupada por paciente); usada pelo perfil e pela rota legada
-  const listQ = useQuery({
-    queryKey: ['appointments', 'all'],
-    queryFn: () => appointmentsService.listAll(),
-    enabled: !!id || !!patientId,
+  const legacyAppointmentQ = useQuery({
+    queryKey: ['appointments', 'detail', id],
+    queryFn: () => appointmentsService.getById(Number(id)),
+    enabled: !!id,
+  })
+
+  const patientAppointmentsQ = useQuery({
+    queryKey: ['appointments', 'patient', patientId],
+    queryFn: () => appointmentsService.listByPatient(Number(patientId)),
+    enabled: !!patientId,
   })
 
   // Create mutation
@@ -184,25 +189,25 @@ export default function AppointmentsPage() {
               icon={<CalendarDays className="h-7 w-7" />}
             />
           )
-        ) : listQ.isLoading ? (
+        ) : (id ? legacyAppointmentQ.isLoading : patientAppointmentsQ.isLoading) ? (
           <LoadingSpinner centered />
-        ) : listQ.error || !listQ.data ? (
+        ) : (id ? legacyAppointmentQ.error : patientAppointmentsQ.error) ? (
           <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-700">
             <p>Erro ao carregar agendamentos.</p>
             <button
               type="button"
-              onClick={() => listQ.refetch()}
+              onClick={() => (id ? legacyAppointmentQ.refetch() : patientAppointmentsQ.refetch())}
               className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
             >
               Tentar novamente
             </button>
           </div>
         ) : id ? (
-          <LegacyAppointmentRedirect appointmentId={Number(id)} appointments={listQ.data} />
+          <LegacyAppointmentRedirect appointment={legacyAppointmentQ.data} />
         ) : (
           <PatientProfileLoader
             patientId={Number(patientId)}
-            appointments={listQ.data}
+            appointments={patientAppointmentsQ.data ?? []}
             canEdit={canEdit}
             onCancel={(apptId) => cancelMutation.mutate(apptId)}
             isCancelling={cancelMutation.isPending}
@@ -214,14 +219,7 @@ export default function AppointmentsPage() {
   )
 }
 
-function LegacyAppointmentRedirect({
-  appointmentId,
-  appointments,
-}: {
-  appointmentId: number
-  appointments: Appointment[]
-}) {
-  const appointment = appointments.find((a) => a.id === appointmentId)
+function LegacyAppointmentRedirect({ appointment }: { appointment?: Appointment }) {
   if (!appointment?.patient) {
     return (
       <EmptyState title="Agendamento não encontrado" icon={<CalendarDays className="h-7 w-7" />} />
@@ -299,7 +297,7 @@ function PatientProfile({
 
   // A listagem não traz as observações; o detalhe completo vem de getById.
   const detailQ = useQuery({
-    queryKey: ['appointments', selected?.id],
+    queryKey: ['appointments', 'detail', selected?.id],
     queryFn: () => appointmentsService.getById(selected!.id),
     enabled: !!selected,
   })
@@ -573,7 +571,7 @@ function NewAppointmentForm({
   const [professionalId, setProfessionalId] = useState('')
   const [notes, setNotes] = useState('')
   const professionalsQ = useQuery({
-    queryKey: ['employees', 'trainee'],
+    queryKey: userQueryKeys.list({ role: 'trainee' }),
     queryFn: () => usersService.list({ role: 'trainee' }),
   })
 

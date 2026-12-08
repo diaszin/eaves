@@ -1,4 +1,5 @@
 import { http } from '@/shared/http.client'
+import type { PaginatedResponse, PaginationParams } from '@/shared/utils/pagination'
 
 export interface PHQ9Answer {
   questionIndex: number
@@ -20,10 +21,30 @@ export interface Survey {
   }
 }
 
+export interface PatientSurveySummary {
+  patientId: number
+  email: string
+  displayName: string
+  responseCount: number
+  lastResponseAt: string
+}
+
 export const surveysService = {
   list: async (): Promise<Survey[]> => {
     return http.get<Survey[]>('/survey/phq/daily/responses').then((r) => r.data)
   },
+
+  listPatientSummaries: (
+    params: PaginationParams & { search?: string },
+  ): Promise<PaginatedResponse<PatientSurveySummary>> =>
+    http
+      .get<PaginatedResponse<PatientSurveySummary>>('/survey/phq/daily/responses/patients', {
+        params,
+      })
+      .then((r) => r.data),
+
+  listByPatient: (patientId: number): Promise<Survey[]> =>
+    http.get<Survey[]>(`/survey/phq/daily/responses/patients/${patientId}`).then((r) => r.data),
 
   getById: async (id: number): Promise<Survey> => {
     return http.get<Survey>(`/survey/phq/daily/responses/${id}`).then((r) => r.data)

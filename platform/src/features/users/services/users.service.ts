@@ -1,5 +1,6 @@
 import { http } from '@/shared/http.client'
 import type { PlatformRole } from '@/features/auth/contexts/auth'
+import type { PaginatedResponse, PaginationParams } from '@/shared/utils/pagination'
 
 export interface User {
   id: number
@@ -38,6 +39,13 @@ export interface UpdateUserDto {
   }
 }
 
+export const userQueryKeys = {
+  lists: () => ['users', 'list'] as const,
+  list: (params: { role?: string; search?: string; page?: number; pageSize?: number } = {}) =>
+    ['users', 'list', params] as const,
+  detail: (id: string | number | undefined) => ['users', 'detail', id] as const,
+}
+
 export const usersService = {
   list: async (params?: { role?: string; search?: string }): Promise<User[]> => {
     const data = await http.get<User[]>('/employees', { params }).then((r) => r.data)
@@ -46,6 +54,11 @@ export const usersService = {
     }
     return []
   },
+
+  listPage: (
+    params: PaginationParams & { role?: string; search?: string },
+  ): Promise<PaginatedResponse<User>> =>
+    http.get<PaginatedResponse<User>>('/employees', { params }).then((r) => r.data),
 
   getById: async (id: number): Promise<User> => {
     return http.get<User>(`/employees/${id}`).then((r) => r.data)

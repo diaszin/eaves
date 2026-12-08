@@ -3,7 +3,7 @@ import { CalendarDays, Users, ClipboardList, TrendingUp } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/features/auth/contexts/auth'
 import { appointmentsService } from '@/features/appointments/services/appointments.service'
-import { usersService } from '@/features/users/services/users.service'
+import { userQueryKeys, usersService } from '@/features/users/services/users.service'
 import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner'
 import clsx from 'clsx'
 
@@ -57,8 +57,8 @@ export default function DashboardPage() {
   })
 
   const usersQ = useQuery({
-    queryKey: ['users'],
-    queryFn: () => usersService.list(),
+    queryKey: userQueryKeys.list({ role: 'trainee', page: 1, pageSize: 1 }),
+    queryFn: () => usersService.listPage({ role: 'trainee', page: 1, pageSize: 1 }),
     enabled: user?.role === 'coordinator' || user?.role === 'lobby',
   })
 
@@ -102,7 +102,7 @@ export default function DashboardPage() {
         {(user?.role === 'coordinator' || user?.role === 'lobby') && (
           <StatCard
             title="Estagiários cadastrados"
-            value={usersQ.isLoading ? '...' : String(usersQ.data?.length ?? 0)}
+            value={usersQ.isLoading ? '...' : String(usersQ.data?.meta.total ?? 0)}
             icon={<Users className="h-6 w-6" />}
             color="purple"
             onClick={() => navigate('/trainees')}

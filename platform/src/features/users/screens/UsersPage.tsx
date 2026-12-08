@@ -1,7 +1,7 @@
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Users, Mail, Shield, Phone } from 'lucide-react'
-import { usersService } from '@/features/users/services/users.service'
+import { userQueryKeys, usersService } from '@/features/users/services/users.service'
 import { Badge, ROLE_LABELS } from '@/shared/components/ui/Badge'
 import { Avatar } from '@/shared/components/ui/Avatar'
 import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner'
@@ -13,7 +13,7 @@ export default function UsersPage() {
   const { id } = useParams<{ id?: string }>()
 
   const detailQ = useQuery({
-    queryKey: ['users', id],
+    queryKey: userQueryKeys.detail(id),
     queryFn: () => usersService.getById(Number(id)),
     enabled: !!id,
   })

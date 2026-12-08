@@ -23,13 +23,18 @@ import {
   type CreateScheduleDto,
   type UpdateScheduleDto,
 } from '@/features/schedules/services/schedules.service'
-import { usersService, type User as PlatformUser } from '@/features/users/services/users.service'
+import {
+  userQueryKeys,
+  usersService,
+  type User as PlatformUser,
+} from '@/features/users/services/users.service'
 import { Button } from '@/shared/components/ui/Button'
 import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner'
 import { EmptyState } from '@/shared/components/ui/EmptyState'
 import { Avatar } from '@/shared/components/ui/Avatar'
 import { Badge } from '@/shared/components/ui/Badge'
 import { ExportMenu } from '@/shared/components/ui/ExportMenu'
+import { PaginationControls } from '@/shared/components/ui/PaginationControls'
 import { exportDocument } from '@/shared/utils/export/download'
 import { DAYS_OF_WEEK } from '@/features/schedules/utils/days'
 import {
@@ -83,6 +88,8 @@ export default function SchedulesPage() {
 
   const [showModal, setShowModal] = useState(false)
   const [editingSchedule, setEditingSchedule] = useState<Schedule | null>(null)
+  const [listPage, setListPage] = useState(1)
+  const listPageSize = 20
 
   const canManage = user?.role === 'coordinator' || user?.role === 'professor'
 
@@ -95,13 +102,14 @@ export default function SchedulesPage() {
 
   // Query lista geral
   const listQ = useQuery({
-    queryKey: ['schedules'],
-    queryFn: () => schedulesService.list(),
+    queryKey: ['schedules', 'overview', { page: listPage, pageSize: listPageSize }],
+    queryFn: () => schedulesService.listPage({ page: listPage, pageSize: listPageSize }),
+    enabled: !id,
   })
 
   // Query usuários para o select do form
   const usersQ = useQuery({
-    queryKey: ['users'],
+    queryKey: userQueryKeys.list({ role: 'trainee' }),
     queryFn: () =>
       usersService.list({
         role: 'trainee',
@@ -208,10 +216,24 @@ export default function SchedulesPage() {
               onDelete={() => handleDelete(selectedSchedule.id)}
             />
           )
+        ) : listQ.isError ? (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-700">
+            <p>Erro ao carregar escalas.</p>
+            <button
+              type="button"
+              onClick={() => listQ.refetch()}
+              className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+            >
+              Tentar novamente
+            </button>
+          </div>
         ) : (
           // VISÃO GERAL / DASHBOARD DE ESCALAS
           <SchedulesOverview
-            schedules={listQ.data ?? []}
+            schedules={listQ.data?.data ?? []}
+            summary={listQ.data?.summary}
+            pagination={listQ.data?.meta}
+            onPageChange={setListPage}
             isLoading={listQ.isLoading}
             canManage={canManage}
             onOpenCreate={handleOpenCreate}
@@ -545,12 +567,18 @@ function ScheduleDetailView({
 // -------------------------------------------------------------
 function SchedulesOverview({
   schedules,
+  summary,
+  pagination,
+  onPageChange,
   isLoading,
   canManage,
   onOpenCreate,
   onSelect,
 }: {
   schedules: Schedule[]
+  summary?: { activeCount: number; shiftCount: number; professionalCount: number }
+  pagination?: { page: number; pageSize: number; total: number; totalPages: number }
+  onPageChange: (page: number) => void
   isLoading: boolean
   canManage: boolean
   onOpenCreate: () => void
@@ -570,11 +598,11 @@ function SchedulesOverview({
             Total de Escalas
           </span>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-3xl font-bold text-slate-900">{schedules.length}</span>
+            <span className="text-3xl font-bold text-slate-900">{pagination?.total ?? 0}</span>
             <CalendarRange className="h-6 w-6 text-indigo-500" />
           </div>
           <span className="mt-1 block text-xs text-slate-500">
-            {activeSchedules.length} ativas em execução
+            {summary?.activeCount ?? activeSchedules.length} ativas em execução
           </span>
         </div>
 
@@ -583,7 +611,9 @@ function SchedulesOverview({
             Turnos Customizados
           </span>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-3xl font-bold text-slate-900">{totalShifts}</span>
+            <span className="text-3xl font-bold text-slate-900">
+              {summary?.shiftCount ?? totalShifts}
+            </span>
             <Clock className="h-6 w-6 text-green-500" />
           </div>
           <span className="mt-1 block text-xs text-slate-500">
@@ -597,7 +627,7 @@ function SchedulesOverview({
           </span>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-3xl font-bold text-slate-900">
-              {new Set(schedules.map((s) => s.user?.id)).size}
+              {summary?.professionalCount ?? new Set(schedules.map((s) => s.user?.id)).size}
             </span>
             <User className="h-6 w-6 text-purple-500" />
           </div>
@@ -698,6 +728,15 @@ function SchedulesOverview({
                 </div>
               )
             })}
+          </div>
+        )}
+        {pagination && (
+          <div className="mt-4">
+            <PaginationControls
+              meta={pagination}
+              onPageChange={onPageChange}
+              isLoading={isLoading}
+            />
           </div>
         )}
       </div>

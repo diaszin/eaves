@@ -1,4 +1,5 @@
 import { http } from '@/shared/http.client'
+import type { PaginatedResponse, PaginationParams } from '@/shared/utils/pagination'
 
 export type AppointmentStatus = 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'no_show'
 
@@ -35,6 +36,14 @@ export interface MonthlyAppointmentCount {
   count: number
 }
 
+export interface PatientAppointmentSummary {
+  patientId: number
+  email: string
+  displayName: string
+  appointmentCount: number
+  lastAppointmentAt: string
+}
+
 export interface CreateAppointmentDto {
   initialDate: string
   patientEmail: string
@@ -64,6 +73,16 @@ export const appointmentsService = {
 
     return Array.isArray(data) ? data : []
   },
+
+  listPatientSummaries: (
+    params: PaginationParams & { search?: string },
+  ): Promise<PaginatedResponse<PatientAppointmentSummary>> =>
+    http
+      .get<PaginatedResponse<PatientAppointmentSummary>>('/appointments/patients', { params })
+      .then((r) => r.data),
+
+  listByPatient: (patientId: number): Promise<Appointment[]> =>
+    http.get<Appointment[]>(`/appointments/patients/${patientId}`).then((r) => r.data),
 
   getById: async (id: number): Promise<Appointment> => {
     return http.get<Appointment>(`/appointments/${id}`).then((r) => r.data)

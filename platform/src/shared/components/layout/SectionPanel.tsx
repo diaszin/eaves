@@ -79,15 +79,21 @@ export function SectionPanel() {
       <div className="flex-1 overflow-y-auto">
         {section === 'appointments' && (
           <AppointmentsList
+            key={search}
             search={search}
             onSelect={(patientId) => navigate(`/appointments/patient/${patientId}`)}
           />
         )}
         {section === 'schedules' && (
-          <SchedulesList search={search} onSelect={(id) => navigate(`/schedules/${id}`)} />
+          <SchedulesList
+            key={search}
+            search={search}
+            onSelect={(id) => navigate(`/schedules/${id}`)}
+          />
         )}
         {section === 'trainees' && (
           <TraineesList
+            key={search}
             search={search}
             onSelect={(id) => navigate(`/trainees/${id}`)}
             userRole={user?.role}
@@ -95,12 +101,17 @@ export function SectionPanel() {
         )}
         {section === 'surveys' && (
           <SurveysList
+            key={search}
             search={search}
             onSelect={(patientId) => navigate(`/surveys/patient/${patientId}`)}
           />
         )}
         {section === 'journals' && (
-          <JournalsList search={search} onSelect={(id) => navigate(`/journals/${id}`)} />
+          <JournalsList
+            key={search}
+            search={search}
+            onSelect={(id) => navigate(`/journals/${id}`)}
+          />
         )}
       </div>
     </aside>

@@ -50,10 +50,16 @@ const SEVERITY_STYLES: Record<Survey['severity'], { bar: string; badge: string }
 export default function SurveysPage() {
   const { id, patientId } = useParams<{ id?: string; patientId?: string }>()
 
-  const listQ = useQuery({
-    queryKey: ['surveys'],
-    queryFn: () => surveysService.list(),
-    enabled: !!id || !!patientId,
+  const detailQ = useQuery({
+    queryKey: ['surveys', 'detail', id],
+    queryFn: () => surveysService.getById(Number(id)),
+    enabled: !!id,
+  })
+
+  const patientSurveysQ = useQuery({
+    queryKey: ['surveys', 'patient', patientId],
+    queryFn: () => surveysService.listByPatient(Number(patientId)),
+    enabled: !!patientId,
   })
 
   let content: ReactNode
@@ -65,15 +71,17 @@ export default function SurveysPage() {
         icon={<ClipboardList className="h-7 w-7" />}
       />
     )
-  } else if (listQ.isLoading) {
+  } else if (id && detailQ.isLoading) {
     content = <LoadingSpinner centered />
-  } else if (listQ.error || !listQ.data) {
+  } else if (patientId && patientSurveysQ.isLoading) {
+    content = <LoadingSpinner centered />
+  } else if ((id && detailQ.error) || (patientId && patientSurveysQ.error)) {
     content = (
       <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-700">
         <p>Erro ao carregar pesquisas.</p>
         <button
           type="button"
-          onClick={() => listQ.refetch()}
+          onClick={() => (id ? detailQ.refetch() : patientSurveysQ.refetch())}
           className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
         >
           Tentar novamente
@@ -81,8 +89,7 @@ export default function SurveysPage() {
       </div>
     )
   } else if (id) {
-    // Rota legada /surveys/:id (id de uma resposta): abre o perfil do paciente dono.
-    const survey = listQ.data.find((s) => s.id === Number(id))
+    const survey = detailQ.data
     content = survey ? (
       <Navigate to={`/surveys/patient/${survey.patient.id}?response=${survey.id}`} replace />
     ) : (
@@ -92,7 +99,9 @@ export default function SurveysPage() {
       />
     )
   } else {
-    const patient = groupByPatient(listQ.data).find((p) => p.patientId === Number(patientId))
+    const patient = groupByPatient(patientSurveysQ.data ?? []).find(
+      (p) => p.patientId === Number(patientId),
+    )
     content = patient ? (
       <PatientProfile key={patient.patientId} patient={patient} />
     ) : (

@@ -1,5 +1,6 @@
 import { http } from '@/shared/http.client'
 import type { PlatformRole } from '@/features/auth/contexts/auth'
+import type { PaginatedResponse, PaginationParams } from '@/shared/utils/pagination'
 
 export interface ScheduleShift {
   id?: number
@@ -59,6 +60,20 @@ export interface UpdateScheduleDto {
   shifts?: ScheduleShift[]
 }
 
+export interface ScheduleListParams extends PaginationParams {
+  search?: string
+}
+
+export interface ScheduleListSummary {
+  activeCount: number
+  shiftCount: number
+  professionalCount: number
+}
+
+export interface ScheduleListPage extends PaginatedResponse<Schedule> {
+  summary: ScheduleListSummary
+}
+
 export const schedulesService = {
   list: async (params?: { userId?: number; isActive?: boolean }): Promise<Schedule[]> => {
     const data = await http.get<Schedule[]>('/schedules', { params }).then((r) => r.data)
@@ -67,6 +82,9 @@ export const schedulesService = {
     }
     return []
   },
+
+  listPage: (params: ScheduleListParams): Promise<ScheduleListPage> =>
+    http.get<ScheduleListPage>('/schedules', { params }).then((r) => r.data),
 
   getById: async (id: number): Promise<Schedule> => {
     return http.get<Schedule>(`/schedules/${id}`).then((r) => r.data)
