@@ -14,11 +14,7 @@ interface PatientSurveyFiltersProps {
   onChange: (filters: Filters) => void
 }
 
-export function PatientSurveyFilters({
-  filters,
-  categories,
-  onChange,
-}: PatientSurveyFiltersProps) {
+export function PatientSurveyFilters({ filters, categories, onChange }: PatientSurveyFiltersProps) {
   const rangeValid = isDateRangeValid(filters.from, filters.to)
 
   return (
@@ -43,10 +39,7 @@ export function PatientSurveyFilters({
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label
-            htmlFor="survey-category-filter"
-            className="text-sm font-medium text-slate-700"
-          >
+          <label htmlFor="survey-category-filter" className="text-sm font-medium text-slate-700">
             Categoria
           </label>
           <select

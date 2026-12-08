@@ -8,7 +8,7 @@ export interface User {
   isActive?: boolean
   profile?: {
     fullname: string
-    emergencyPhone  ?: string
+    emergencyPhone?: string
     birthdate?: string
     [key: string]: unknown
   }
@@ -51,8 +51,7 @@ export const usersService = {
     return http.get<User>(`/employees/${id}`).then((r) => r.data)
   },
 
-  create: (dto: CreateUserDto) =>
-    http.post<User>('/users', dto).then((r) => r.data),
+  create: (dto: CreateUserDto) => http.post<User>('/users', dto).then((r) => r.data),
 
   update: (id: number, dto: UpdateUserDto) =>
     http.patch<User>(`/users/${id}`, dto).then((r) => r.data),

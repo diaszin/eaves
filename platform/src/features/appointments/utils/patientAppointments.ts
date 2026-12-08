@@ -44,14 +44,10 @@ export function getProfessional(appointment: Appointment) {
 
 export function getProfessionalLabel(appointment: Appointment): string {
   const professional = getProfessional(appointment)
-  return (
-    professional?.profile?.fullname ?? professional?.email ?? NO_PROFESSIONAL_LABEL
-  )
+  return professional?.profile?.fullname ?? professional?.email ?? NO_PROFESSIONAL_LABEL
 }
 
-export function groupByPatient(
-  appointments: Appointment[],
-): PatientAppointmentSummary[] {
+export function groupByPatient(appointments: Appointment[]): PatientAppointmentSummary[] {
   const groups = new Map<number, Appointment[]>()
   for (const appointment of appointments) {
     if (!appointment.patient) continue
@@ -72,9 +68,7 @@ export function groupByPatient(
       appointments: sorted,
     }
   }).sort(
-    (a, b) =>
-      new Date(b.lastAppointmentAt).getTime() -
-      new Date(a.lastAppointmentAt).getTime(),
+    (a, b) => new Date(b.lastAppointmentAt).getTime() - new Date(a.lastAppointmentAt).getTime(),
   )
 }
 
@@ -85,15 +79,11 @@ export function searchPatients(
   const q = query.trim().toLowerCase()
   if (!q) return summaries
   return summaries.filter(
-    (s) =>
-      s.displayName.toLowerCase().includes(q) ||
-      s.email.toLowerCase().includes(q),
+    (s) => s.displayName.toLowerCase().includes(q) || s.email.toLowerCase().includes(q),
   )
 }
 
-export function getProfessionalOptions(
-  appointments: Appointment[],
-): ProfessionalOption[] {
+export function getProfessionalOptions(appointments: Appointment[]): ProfessionalOption[] {
   const options = new Map<number, ProfessionalOption>()
   for (const appointment of appointments) {
     const professional = getProfessional(appointment)
@@ -103,9 +93,7 @@ export function getProfessionalOptions(
       label: professional.profile?.fullname ?? professional.email,
     })
   }
-  return Array.from(options.values()).sort((a, b) =>
-    a.label.localeCompare(b.label, 'pt-BR'),
-  )
+  return Array.from(options.values()).sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'))
 }
 
 export function hasActiveFilters(filters: PatientAppointmentFilters): boolean {

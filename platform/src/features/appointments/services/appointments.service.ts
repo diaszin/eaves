@@ -1,11 +1,6 @@
 import { http } from '@/shared/http.client'
 
-export type AppointmentStatus =
-  | 'scheduled'
-  | 'confirmed'
-  | 'completed'
-  | 'cancelled'
-  | 'no_show'
+export type AppointmentStatus = 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'no_show'
 
 export interface Appointment {
   id: number
@@ -55,12 +50,8 @@ export interface UpdateAppointmentDto {
 }
 
 export const appointmentsService = {
-  list: async (
-    params?: Record<string, string | number | undefined>,
-  ): Promise<Appointment[]> => {
-    const data = await http
-      .get<Appointment[]>('/appointments', { params })
-      .then((r) => r.data)
+  list: async (params?: Record<string, string | number | undefined>): Promise<Appointment[]> => {
+    const data = await http.get<Appointment[]>('/appointments', { params }).then((r) => r.data)
 
     if (Array.isArray(data)) {
       return data
@@ -69,9 +60,7 @@ export const appointmentsService = {
   },
 
   listAll: async (): Promise<Appointment[]> => {
-    const data = await http
-      .get<Appointment[]>('/appointments/all')
-      .then((r) => r.data)
+    const data = await http.get<Appointment[]>('/appointments/all').then((r) => r.data)
 
     return Array.isArray(data) ? data : []
   },
@@ -82,9 +71,7 @@ export const appointmentsService = {
 
   monthlyByProfessional: (professionalId: number): Promise<MonthlyAppointmentCount[]> =>
     http
-      .get<MonthlyAppointmentCount[]>(
-        `/appointments/professionals/${professionalId}/monthly-count`,
-      )
+      .get<MonthlyAppointmentCount[]>(`/appointments/professionals/${professionalId}/monthly-count`)
       .then((r) => r.data),
 
   create: (dto: CreateAppointmentDto) =>
@@ -95,9 +82,7 @@ export const appointmentsService = {
 
   cancel: (id: number) =>
     http
-      .patch<{ id: number; status: AppointmentStatus }>(
-        `/appointments/${id}/cancel`,
-      )
+      .patch<{ id: number; status: AppointmentStatus }>(`/appointments/${id}/cancel`)
       .then((r) => r.data),
 
   remove: (id: number) => http.delete(`/appointments/${id}`).then((r) => r.data),

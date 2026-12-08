@@ -6,8 +6,7 @@ export interface GeneralSettings {
 }
 
 export const generalSettingsService = {
-  get: () =>
-    http.get<GeneralSettings>('/settings/general').then((response) => response.data),
+  get: () => http.get<GeneralSettings>('/settings/general').then((response) => response.data),
 
   update: (therapySessionDurationMinutes: number) =>
     http

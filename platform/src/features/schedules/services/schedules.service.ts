@@ -1,4 +1,5 @@
 import { http } from '@/shared/http.client'
+import type { PlatformRole } from '@/features/auth/contexts/auth'
 
 export interface ScheduleShift {
   id?: number
@@ -21,7 +22,7 @@ export interface Schedule {
   user: {
     id: number
     email: string
-    role?: string
+    role?: PlatformRole | 'patient'
     profile?: {
       fullname: string
     }

@@ -19,11 +19,7 @@ export function SchedulesList({ search, onSelect }: SchedulesListProps) {
   const query = search.toLowerCase()
   const filtered = items.filter((schedule) => {
     const title = schedule.title.toLowerCase()
-    const userName = (
-      schedule.user?.profile?.fullname ??
-      schedule.user?.email ??
-      ''
-    ).toLowerCase()
+    const userName = (schedule.user?.profile?.fullname ?? schedule.user?.email ?? '').toLowerCase()
     return title.includes(query) || userName.includes(query)
   })
 
@@ -32,8 +28,7 @@ export function SchedulesList({ search, onSelect }: SchedulesListProps) {
   return (
     <ul>
       {filtered.map((schedule) => {
-        const isActive =
-          location.pathname === `/schedules/${schedule.id}`
+        const isActive = location.pathname === `/schedules/${schedule.id}`
         const shiftsCount = schedule.shifts?.length ?? 0
 
         return (
@@ -61,16 +56,11 @@ export function SchedulesList({ search, onSelect }: SchedulesListProps) {
                 </span>
               </div>
               <div className="mt-0.5 truncate text-xs text-slate-600">
-                {schedule.user?.profile?.fullname ??
-                  schedule.user?.email ??
-                  'Sem profissional'}
+                {schedule.user?.profile?.fullname ?? schedule.user?.email ?? 'Sem profissional'}
               </div>
               <div className="mt-1 flex items-center justify-between text-xs text-slate-400">
                 <span>
-                  {shiftsCount}{' '}
-                  {shiftsCount === 1
-                    ? 'turno configurado'
-                    : 'turnos configurados'}
+                  {shiftsCount} {shiftsCount === 1 ? 'turno configurado' : 'turnos configurados'}
                 </span>
                 <span>{formatDate(schedule.startDate)}</span>
               </div>
@@ -79,9 +69,7 @@ export function SchedulesList({ search, onSelect }: SchedulesListProps) {
         )
       })}
       {filtered.length === 0 && (
-        <li className="py-10 text-center text-sm text-slate-400">
-          Nenhuma escala encontrada
-        </li>
+        <li className="py-10 text-center text-sm text-slate-400">Nenhuma escala encontrada</li>
       )}
     </ul>
   )

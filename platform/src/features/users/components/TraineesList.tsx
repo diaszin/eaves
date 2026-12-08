@@ -11,11 +11,7 @@ interface TraineesListProps {
   userRole?: string
 }
 
-export function TraineesList({
-  search,
-  onSelect,
-  userRole,
-}: TraineesListProps) {
+export function TraineesList({ search, onSelect, userRole }: TraineesListProps) {
   const location = useLocation()
   const { data: items = [], isLoading } = useQuery({
     queryKey: ['users'],
@@ -30,9 +26,7 @@ export function TraineesList({
   if (isLoading) return <LoadingSpinner centered />
 
   const visible =
-    userRole === 'lobby'
-      ? filtered.filter((user) => user.role !== 'coordinator')
-      : filtered
+    userRole === 'lobby' ? filtered.filter((user) => user.role !== 'coordinator') : filtered
 
   return (
     <ul>
@@ -54,17 +48,13 @@ export function TraineesList({
                 </span>
                 <Badge role={user.role} />
               </div>
-              <div className="mt-0.5 truncate text-xs text-slate-500">
-                {user.email}
-              </div>
+              <div className="mt-0.5 truncate text-xs text-slate-500">{user.email}</div>
             </button>
           </li>
         )
       })}
       {visible.length === 0 && (
-        <li className="py-10 text-center text-sm text-slate-400">
-          Nenhum usuário encontrado
-        </li>
+        <li className="py-10 text-center text-sm text-slate-400">Nenhum usuário encontrado</li>
       )}
     </ul>
   )

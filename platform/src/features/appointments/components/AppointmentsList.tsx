@@ -3,10 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { useLocation } from 'react-router-dom'
 import { appointmentsService } from '@/features/appointments/services/appointments.service'
-import {
-  groupByPatient,
-  searchPatients,
-} from '@/features/appointments/utils/patientAppointments'
+import { groupByPatient, searchPatients } from '@/features/appointments/utils/patientAppointments'
 import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner'
 import { formatDate } from '@/shared/utils/formatDate'
 
@@ -17,14 +14,16 @@ interface AppointmentsListProps {
 
 export function AppointmentsList({ search, onSelect }: AppointmentsListProps) {
   const location = useLocation()
-  const { data: items = [], isLoading, isError, refetch } = useQuery({
+  const {
+    data: items = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['appointments', 'all'],
     queryFn: () => appointmentsService.listAll(),
   })
-  const patients = useMemo(
-    () => searchPatients(groupByPatient(items), search),
-    [items, search],
-  )
+  const patients = useMemo(() => searchPatients(groupByPatient(items), search), [items, search])
 
   if (isLoading) return <LoadingSpinner centered />
   if (isError) {
@@ -45,8 +44,7 @@ export function AppointmentsList({ search, onSelect }: AppointmentsListProps) {
   return (
     <ul>
       {patients.map((patient) => {
-        const isActive =
-          location.pathname === `/appointments/patient/${patient.patientId}`
+        const isActive = location.pathname === `/appointments/patient/${patient.patientId}`
 
         return (
           <li key={patient.patientId}>
@@ -74,9 +72,7 @@ export function AppointmentsList({ search, onSelect }: AppointmentsListProps) {
         )
       })}
       {patients.length === 0 && (
-        <li className="py-10 text-center text-sm text-slate-400">
-          Nenhum agendamento encontrado
-        </li>
+        <li className="py-10 text-center text-sm text-slate-400">Nenhum agendamento encontrado</li>
       )}
     </ul>
   )

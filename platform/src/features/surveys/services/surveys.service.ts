@@ -22,15 +22,11 @@ export interface Survey {
 
 export const surveysService = {
   list: async (): Promise<Survey[]> => {
-    return http
-      .get<Survey[]>('/survey/phq/daily/responses')
-      .then((r) => r.data)
+    return http.get<Survey[]>('/survey/phq/daily/responses').then((r) => r.data)
   },
 
   getById: async (id: number): Promise<Survey> => {
-    return http
-      .get<Survey>(`/survey/phq/daily/responses/${id}`)
-      .then((r) => r.data)
+    return http.get<Survey>(`/survey/phq/daily/responses/${id}`).then((r) => r.data)
   },
 }
 

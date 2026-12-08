@@ -1,23 +1,23 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
-import { ProtectedLayout } from "@/shared/components/layout/ProtectedLayout";
-import LoginPage from "@/features/auth/screens/LoginPage";
-import DashboardPage from "@/features/dashboard/screens/DashboardPage";
-import AppointmentsPage from "@/features/appointments/screens/AppointmentsPage";
-import SchedulesPage from "@/features/schedules/screens/SchedulesPage";
-import UsersPage from "@/features/users/screens/UsersPage";
-import SurveysPage from "@/features/surveys/screens/SurveysPage";
-import JournalsPage from "@/features/journals/screens/JournalsPage";
-import ProfilePage from "@/features/profile/screens/ProfilePage";
-import GeneralSettingsPage from "@/features/settings/screens/GeneralSettingsPage";
+import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { ProtectedLayout } from '@/shared/components/layout/ProtectedLayout'
+import LoginPage from '@/features/auth/screens/LoginPage'
+import DashboardPage from '@/features/dashboard/screens/DashboardPage'
+import AppointmentsPage from '@/features/appointments/screens/AppointmentsPage'
+import SchedulesPage from '@/features/schedules/screens/SchedulesPage'
+import UsersPage from '@/features/users/screens/UsersPage'
+import SurveysPage from '@/features/surveys/screens/SurveysPage'
+import JournalsPage from '@/features/journals/screens/JournalsPage'
+import ProfilePage from '@/features/profile/screens/ProfilePage'
+import GeneralSettingsPage from '@/features/settings/screens/GeneralSettingsPage'
 
 export const router = createBrowserRouter(
   [
     {
-      path: "/login",
+      path: '/login',
       element: <LoginPage />,
     },
     {
-      path: "/",
+      path: '/',
       element: <ProtectedLayout />,
       children: [
         {
@@ -25,67 +25,67 @@ export const router = createBrowserRouter(
           element: <Navigate to="/dashboard" replace />,
         },
         {
-          path: "dashboard",
+          path: 'dashboard',
           element: <DashboardPage />,
         },
         {
-          path: "appointments",
+          path: 'appointments',
           element: <AppointmentsPage />,
         },
         {
-          path: "appointments/patient/:patientId",
+          path: 'appointments/patient/:patientId',
           element: <AppointmentsPage />,
         },
         {
-          path: "appointments/:id",
+          path: 'appointments/:id',
           element: <AppointmentsPage />,
         },
         {
-          path: "schedules",
+          path: 'schedules',
           element: <SchedulesPage />,
         },
         {
-          path: "schedules/:id",
+          path: 'schedules/:id',
           element: <SchedulesPage />,
         },
         {
-          path: "trainees",
+          path: 'trainees',
           element: <UsersPage />,
         },
         {
-          path: "trainees/:id",
+          path: 'trainees/:id',
           element: <UsersPage />,
         },
         {
-          path: "surveys",
+          path: 'surveys',
           element: <SurveysPage />,
         },
         {
-          path: "surveys/patient/:patientId",
+          path: 'surveys/patient/:patientId',
           element: <SurveysPage />,
         },
         {
-          path: "surveys/:id",
+          path: 'surveys/:id',
           element: <SurveysPage />,
         },
         {
-          path: "journals",
+          path: 'journals',
           element: <JournalsPage />,
         },
         {
-          path: "journals/:id",
+          path: 'journals/:id',
           element: <JournalsPage />,
         },
         {
-          path: "profile",
+          path: 'profile',
           element: <ProfilePage />,
         },
         {
-          path: "settings",
+          path: 'settings',
           element: <GeneralSettingsPage />,
         },
       ],
     },
   ],
-  { basename: (import.meta.env.BASE_URL ?? "/").replace(/\/$/, "") },
-);
+  { basename: (import.meta.env.BASE_URL ?? '/').replace(/\/$/, '') },
+)

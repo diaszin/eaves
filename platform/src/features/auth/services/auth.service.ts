@@ -17,10 +17,7 @@ export interface ProfileResponse {
 
 export const authService = {
   login: (email: string, password: string) =>
-    http
-      .post<LoginResponse>('/auth/login', { email, password })
-      .then((r) => r.data),
+    http.post<LoginResponse>('/auth/login', { email, password }).then((r) => r.data),
 
-  getProfile: () =>
-    http.get<ProfileResponse>('/auth/profile').then((r) => r.data),
+  getProfile: () => http.get<ProfileResponse>('/auth/profile').then((r) => r.data),
 }

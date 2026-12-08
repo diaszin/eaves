@@ -3,7 +3,10 @@ import type { ExportDocument } from './types'
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 function sheetName(name: string, index: number): string {
-  const clean = name.replace(/[\\/?*[\]:]/g, ' ').trim().slice(0, 31)
+  const clean = name
+    .replace(/[\\/?*[\]:]/g, ' ')
+    .trim()
+    .slice(0, 31)
   return clean || `Planilha ${index + 1}`
 }
 

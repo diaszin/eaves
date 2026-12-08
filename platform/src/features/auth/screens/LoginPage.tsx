@@ -27,8 +27,8 @@ export default function LoginPage() {
       navigate('/dashboard', { replace: true })
     } catch (err: unknown) {
       const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message ?? 'Credenciais inválidas. Verifique e tente novamente.'
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+        'Credenciais inválidas. Verifique e tente novamente.'
       setError(Array.isArray(msg) ? msg.join(', ') : String(msg))
     } finally {
       setIsLoading(false)
@@ -49,9 +49,7 @@ export default function LoginPage() {
 
         {/* Card */}
         <div className="rounded-2xl bg-white p-8 shadow-2xl">
-          <h2 className="mb-6 text-lg font-semibold text-slate-800">
-            Entrar na plataforma
-          </h2>
+          <h2 className="mb-6 text-lg font-semibold text-slate-800">Entrar na plataforma</h2>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <Input

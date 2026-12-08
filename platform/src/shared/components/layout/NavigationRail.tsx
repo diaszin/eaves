@@ -72,9 +72,7 @@ export function NavigationRail() {
 
   const visibleItems = NAV_ITEMS.filter(
     (item) =>
-      user?.role &&
-      user.role !== 'patient' &&
-      item.roles.includes(user.role as PlatformRole),
+      user?.role && user.role !== 'patient' && item.roles.includes(user.role as PlatformRole),
   )
 
   function handleSignOut() {

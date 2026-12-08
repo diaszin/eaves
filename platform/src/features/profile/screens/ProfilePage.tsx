@@ -33,8 +33,7 @@ export default function ProfilePage() {
   const [pwError, setPwError] = useState<string | null>(null)
 
   const updateProfileMutation = useMutation({
-    mutationFn: (dto: UpdateProfileDto) =>
-      http.patch('/auth/profile', dto).then((r) => r.data),
+    mutationFn: (dto: UpdateProfileDto) => http.patch('/auth/profile', dto).then((r) => r.data),
     onSuccess: () => {
       setProfileSuccess(true)
       queryClient.invalidateQueries({ queryKey: ['profile'] })
@@ -55,8 +54,8 @@ export default function ProfilePage() {
     },
     onError: (err: unknown) => {
       const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message ?? 'Erro ao alterar senha.'
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+        'Erro ao alterar senha.'
       setPwError(Array.isArray(msg) ? msg.join(', ') : String(msg))
     },
   })
@@ -96,11 +95,7 @@ export default function ProfilePage() {
               {user?.profile?.fullname ?? user?.email}
             </h2>
             <p className="text-sm text-slate-500">{user?.email}</p>
-            <div className="mt-2">
-              {user?.role && (
-                <Badge role={user.role as PlatformRole} />
-              )}
-            </div>
+            <div className="mt-2">{user?.role && <Badge role={user.role as PlatformRole} />}</div>
           </div>
         </div>
 
@@ -129,17 +124,13 @@ export default function ProfilePage() {
 
             {updateProfileMutation.error && (
               <div className="rounded-lg border border-red-200 bg-red-50 p-3">
-                <p className="text-sm text-red-700">
-                  Erro ao salvar. Tente novamente.
-                </p>
+                <p className="text-sm text-red-700">Erro ao salvar. Tente novamente.</p>
               </div>
             )}
 
             {profileSuccess && (
               <div className="rounded-lg border border-green-200 bg-green-50 p-3">
-                <p className="text-sm text-green-700">
-                  Perfil atualizado com sucesso!
-                </p>
+                <p className="text-sm text-green-700">Perfil atualizado com sucesso!</p>
               </div>
             )}
 
@@ -202,9 +193,7 @@ export default function ProfilePage() {
 
             {pwSuccess && (
               <div className="rounded-lg border border-green-200 bg-green-50 p-3">
-                <p className="text-sm text-green-700">
-                  Senha alterada com sucesso!
-                </p>
+                <p className="text-sm text-green-700">Senha alterada com sucesso!</p>
               </div>
             )}
 
