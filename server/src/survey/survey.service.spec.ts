@@ -58,3 +58,78 @@ describe('SurveyService.getAnsweredPHQ9Surveys', () => {
     expect(result.every((r) => r.category === 'PHQ')).toBe(true);
   });
 });
+
+describe('SurveyService.getAnsweredPHQ9PatientSummaries', () => {
+  it('paginates patients with response counts grouped by the local day', async () => {
+    const countQb = {
+      select: vi.fn().mockReturnThis(),
+      getRawOne: vi.fn().mockResolvedValue({ total: '9' }),
+    };
+    const pageQb = {
+      select: vi.fn().mockReturnThis(),
+      addSelect: vi.fn().mockReturnThis(),
+      groupBy: vi.fn().mockReturnThis(),
+      addGroupBy: vi.fn().mockReturnThis(),
+      orderBy: vi.fn().mockReturnThis(),
+      addOrderBy: vi.fn().mockReturnThis(),
+      offset: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      getRawMany: vi.fn().mockResolvedValue([
+        {
+          patientId: '7',
+          email: 'paciente@example.com',
+          fullname: 'Paciente Teste',
+          responseCount: '12',
+          lastResponseAt: '2026-12-01T10:00:00.000Z',
+        },
+      ]),
+    };
+    const qb = {
+      innerJoin: vi.fn().mockReturnThis(),
+      leftJoin: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      andWhere: vi.fn().mockReturnThis(),
+      clone: vi.fn().mockReturnValueOnce(countQb).mockReturnValueOnce(pageQb),
+    };
+    const surveyRepository = {
+      createQueryBuilder: vi.fn().mockReturnValue(qb),
+    };
+    const service = new SurveyService(
+      surveyRepository as never,
+      {} as never,
+      {} as never,
+    );
+
+    const result = await service.getAnsweredPHQ9PatientSummaries({
+      page: 2,
+      pageSize: 5,
+      search: 'Paciente',
+    });
+
+    expect(qb.where).toHaveBeenCalledWith('survey.type = :type', {
+      type: 'PHQ',
+    });
+    expect(qb.andWhere).toHaveBeenCalledWith(
+      '(patient.email ILIKE :search OR profile.fullname ILIKE :search)',
+      { search: '%Paciente%' },
+    );
+    expect(pageQb.addSelect).toHaveBeenCalledWith(
+      expect.stringContaining("AT TIME ZONE 'America/Bahia'"),
+      'responseCount',
+    );
+    expect(pageQb.offset).toHaveBeenCalledWith(5);
+    expect(pageQb.limit).toHaveBeenCalledWith(5);
+    expect(result).toEqual({
+      data: [
+        {
+          patientId: 7,
+          email: 'paciente@example.com',
+          displayName: 'Paciente Teste',
+          responseCount: 12,
+          lastResponseAt: '2026-12-01T10:00:00.000Z',
+        },
+      ],
+      meta: { page: 2, pageSize: 5, total: 9, totalPages: 2 },
+    });
+  });
+});

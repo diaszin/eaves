@@ -173,6 +173,99 @@ describe('AppointmentsService.findAll / findAllUnlimited', () => {
   });
 });
 
+describe('AppointmentsService.findPatientSummaries', () => {
+  function createQueryBuilder() {
+    return {
+      select: vi.fn().mockReturnThis(),
+      addSelect: vi.fn().mockReturnThis(),
+      groupBy: vi.fn().mockReturnThis(),
+      addGroupBy: vi.fn().mockReturnThis(),
+      orderBy: vi.fn().mockReturnThis(),
+      addOrderBy: vi.fn().mockReturnThis(),
+      offset: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      getRawOne: vi.fn().mockResolvedValue({ total: '21' }),
+      getRawMany: vi.fn().mockResolvedValue([
+        {
+          patientId: '4',
+          email: 'patient@example.com',
+          fullname: 'Paciente Teste',
+          appointmentCount: '8',
+          lastAppointmentAt: '2026-12-01T10:00:00.000Z',
+        },
+      ]),
+    };
+  }
+
+  it('paginates grouped patients and preserves whole-patient counts', async () => {
+    const countQb = createQueryBuilder();
+    const pageQb = createQueryBuilder();
+    const qb = {
+      innerJoin: vi.fn().mockReturnThis(),
+      leftJoin: vi.fn().mockReturnThis(),
+      andWhere: vi.fn().mockReturnThis(),
+      clone: vi.fn().mockReturnValueOnce(countQb).mockReturnValueOnce(pageQb),
+    };
+    const repository = { createQueryBuilder: vi.fn().mockReturnValue(qb) };
+    const service = new AppointmentsService(
+      repository as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    const result = await service.findPatientSummaries(
+      { id: 1, role: Role.COORDINATOR } as never,
+      { page: 2, pageSize: 20, search: 'Paciente' },
+    );
+
+    expect(qb.andWhere).toHaveBeenCalledWith(
+      '(patient.email ILIKE :search OR profile.fullname ILIKE :search)',
+      { search: '%Paciente%' },
+    );
+    expect(pageQb.offset).toHaveBeenCalledWith(20);
+    expect(pageQb.limit).toHaveBeenCalledWith(20);
+    expect(result).toEqual({
+      data: [
+        {
+          patientId: 4,
+          email: 'patient@example.com',
+          displayName: 'Paciente Teste',
+          appointmentCount: 8,
+          lastAppointmentAt: '2026-12-01T10:00:00.000Z',
+        },
+      ],
+      meta: { page: 2, pageSize: 20, total: 21, totalPages: 2 },
+    });
+  });
+
+  it('restricts patient users to their own summary', async () => {
+    const countQb = createQueryBuilder();
+    const pageQb = createQueryBuilder();
+    const qb = {
+      innerJoin: vi.fn().mockReturnThis(),
+      leftJoin: vi.fn().mockReturnThis(),
+      andWhere: vi.fn().mockReturnThis(),
+      clone: vi.fn().mockReturnValueOnce(countQb).mockReturnValueOnce(pageQb),
+    };
+    const service = new AppointmentsService(
+      { createQueryBuilder: vi.fn().mockReturnValue(qb) } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    await service.findPatientSummaries({ id: 7, role: Role.PATIENT } as never, {
+      page: 1,
+      pageSize: 20,
+    });
+
+    expect(qb.andWhere).toHaveBeenCalledWith('patient.id = :patientId', {
+      patientId: 7,
+    });
+  });
+});
+
 describe('AppointmentsService.cancel', () => {
   const HOUR = 3_600_000;
 

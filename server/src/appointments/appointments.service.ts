@@ -17,6 +17,11 @@ import { AuthService } from '../auth/auth.service.js';
 import { GeneralSettingsService } from '../settings/general-settings.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { MonthlyCountDto } from './dto/monthly-count.dto.js';
+import {
+  paginatedResponse,
+  PaginationQueryDto,
+  paginationValues,
+} from '../common/pagination.dto.js';
 
 const APPOINTMENTS_TIME_ZONE = 'America/Bahia';
 // America/Bahia não tem horário de verão desde 2019 (UTC-3 fixo).
@@ -161,6 +166,86 @@ export class AppointmentsService {
 
   findAllUnlimited(user: User) {
     return this.queryAppointments(user);
+  }
+
+  async findPatientSummaries(user: User, query: PaginationQueryDto) {
+    const qb = this.appointmentRepository
+      .createQueryBuilder('appointment')
+      .innerJoin('appointment.patient', 'patient')
+      .leftJoin('patient.profile', 'profile');
+
+    if (user.role === Role.PATIENT) {
+      qb.andWhere('patient.id = :patientId', { patientId: user.id });
+    }
+
+    const search = query.search?.trim();
+    if (search) {
+      qb.andWhere(
+        '(patient.email ILIKE :search OR profile.fullname ILIKE :search)',
+        { search: `%${search}%` },
+      );
+    }
+
+    const countResult = await qb
+      .clone()
+      .select('COUNT(DISTINCT patient.id)', 'total')
+      .getRawOne<{ total: string }>();
+    const { page, pageSize, skip, take } = paginationValues(query);
+    const summaries = await qb
+      .clone()
+      .select('patient.id', 'patientId')
+      .addSelect('patient.email', 'email')
+      .addSelect('profile.fullname', 'fullname')
+      .addSelect('COUNT(appointment.id)', 'appointmentCount')
+      .addSelect('MAX(appointment.initialDate)', 'lastAppointmentAt')
+      .groupBy('patient.id')
+      .addGroupBy('patient.email')
+      .addGroupBy('profile.fullname')
+      .orderBy('MAX(appointment.initialDate)', 'DESC')
+      .addOrderBy('patient.id', 'ASC')
+      .offset(skip)
+      .limit(take)
+      .getRawMany<{
+        patientId: number | string;
+        email: string;
+        fullname: string | null;
+        appointmentCount: number | string;
+        lastAppointmentAt: Date | string;
+      }>();
+
+    return paginatedResponse(
+      summaries.map((summary) => ({
+        patientId: Number(summary.patientId),
+        email: summary.email,
+        displayName: summary.fullname ?? summary.email,
+        appointmentCount: Number(summary.appointmentCount),
+        lastAppointmentAt: summary.lastAppointmentAt,
+      })),
+      Number(countResult?.total ?? 0),
+      page,
+      pageSize,
+    );
+  }
+
+  findByPatient(user: User, patientId: number) {
+    const allowedPatientId = user.role === Role.PATIENT ? user.id : patientId;
+
+    return this.appointmentRepository.find({
+      select: {
+        id: true,
+        status: true,
+        initialDate: true,
+        endDate: true,
+        patient: { id: true, email: true, profile: { fullname: true } },
+        professional: { id: true, email: true, profile: { fullname: true } },
+      },
+      where: { patient: { id: allowedPatientId } },
+      relations: {
+        patient: { profile: true },
+        professional: { profile: true },
+      },
+      order: { initialDate: 'DESC', id: 'DESC' },
+    });
   }
 
   private queryAppointments(user: User, limit?: number) {

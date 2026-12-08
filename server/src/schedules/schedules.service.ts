@@ -8,10 +8,16 @@ import { Repository } from 'typeorm';
 import { Schedule } from './entities/schedule.entity.js';
 import { ScheduleShift } from './entities/schedule-shift.entity.js';
 import { AuthService } from '../auth/auth.service.js';
-import { User, Role } from '../auth/entities/user.entity.js';
+import { User } from '../auth/entities/user.entity.js';
 import { CreateScheduleDto } from './dto/create-schedule.dto.js';
 import { UpdateScheduleDto } from './dto/update-schedule.dto.js';
 import { GeneralSettingsService } from '../settings/general-settings.service.js';
+import {
+  hasPagination,
+  paginatedResponse,
+  PaginationQueryDto,
+  paginationValues,
+} from '../common/pagination.dto.js';
 
 function getTimeSlots(
   startTime: string,
@@ -90,8 +96,8 @@ export class SchedulesService {
   }
 
   async findAll(
-    currentUser: User,
-    filters?: { userId?: number; isActive?: boolean },
+    _currentUser: User,
+    filters?: PaginationQueryDto & { userId?: number; isActive?: boolean },
   ) {
     const qb = this.scheduleRepository
       .createQueryBuilder('schedule')
@@ -113,10 +119,46 @@ export class SchedulesService {
 
     qb.orderBy('schedule.startDate', 'DESC').addOrderBy('schedule.id', 'DESC');
 
+    const search = filters?.search?.trim();
+    if (search) {
+      qb.andWhere(
+        '(schedule.title ILIKE :search OR profile.fullname ILIKE :search OR user.email ILIKE :search)',
+        { search: `%${search}%` },
+      );
+    }
+
+    if (filters && hasPagination(filters)) {
+      const { page, pageSize, skip, take } = paginationValues(filters);
+      const summary = await qb
+        .clone()
+        .orderBy()
+        .select(
+          'COUNT(DISTINCT CASE WHEN schedule.isActive = true THEN schedule.id END)',
+          'activeCount',
+        )
+        .addSelect('COUNT(DISTINCT shifts.id)', 'shiftCount')
+        .addSelect('COUNT(DISTINCT user.id)', 'professionalCount')
+        .getRawOne<{
+          activeCount: string;
+          shiftCount: string;
+          professionalCount: string;
+        }>();
+      qb.skip(skip).take(take);
+      const [data, total] = await qb.getManyAndCount();
+      return {
+        ...paginatedResponse(data, total, page, pageSize),
+        summary: {
+          activeCount: Number(summary?.activeCount ?? 0),
+          shiftCount: Number(summary?.shiftCount ?? 0),
+          professionalCount: Number(summary?.professionalCount ?? 0),
+        },
+      };
+    }
+
     return qb.getMany();
   }
 
-  async findOne(id: number, currentUser?: User) {
+  async findOne(id: number, _currentUser?: User) {
     const schedule = await this.scheduleRepository.findOne({
       where: { id },
       relations: {
