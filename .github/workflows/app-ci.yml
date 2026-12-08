@@ -1,0 +1,76 @@
+name: App CI (Flutter)
+
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - ".github/workflows/app-ci.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - ".github/workflows/app-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Analyze, format and test
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: ./app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # A versão do Flutter vem de app/.fvmrc (mesma usada localmente via fvm).
+      - name: Read Flutter version
+        id: fvm
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Código gerado (*.g.dart / *.freezed.dart) é versionado; falha se estiver desatualizado.
+      - name: Check generated code
+        run: |
+          dart run build_runner build -d
+          git diff --exit-code -- '*.g.dart' '*.freezed.dart'
+
+      - name: Check formatting
+        # Só código escrito à mão: *.g.dart / *.freezed.dart seguem a formatação do build_runner.
+        run: >
+          find lib test packages/eaves_design_system/lib packages/eaves_design_system/test
+          packages/eaves_lints/lib packages/eaves_lints/test
+          -name '*.dart' ! -name '*.g.dart' ! -name '*.freezed.dart' -print0
+          | xargs -0 dart format --output=none --set-exit-if-changed
+
+      # Inclui as regras do plugin eaves_lints (design system e camadas) como erro.
+      - name: Analyze app
+        run: flutter analyze
+
+      - name: Test app (unit, widget, arquitetura e smoke)
+        run: flutter test
+
+      - name: Design system
+        working-directory: ./app/packages/eaves_design_system
+        run: |
+          flutter pub get
+          flutter analyze
+          # Goldens são gerados no Windows; a renderização de fontes difere no Linux.
+          flutter test --exclude-tags golden
+
+      - name: Lint rules
+        working-directory: ./app/packages/eaves_lints
+        run: |
+          dart pub get
+          dart analyze
+          dart test
