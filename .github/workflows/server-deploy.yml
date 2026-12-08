@@ -8,14 +8,6 @@ on:
       - "platform/**"
     branches:
       - main
-  pull_request:
-    types: [opened, synchronize, reopened, closed]
-    paths:
-      - "server/**"
-      - ".github/workflows/server-deploy.yml"
-    branches:
-      - main
-  workflow_dispatch:
 
 jobs:
   deploy:
